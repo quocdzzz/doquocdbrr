@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#160E2B">
+<title>Nạp xu WePlay</title>
+<meta name="description" content="Mua xu WePlay, nạp ví tự động SePay, xem lịch sử và top nạp. Dùng chung ví với bot Zalo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Be+Vietnam+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #160E2B;
+    --surface: #221640;
+    --raised: #2D1F52;
+    --line: #3D2D68;
+    --text: #F4EFFF;
+    --muted: #A99BCB;
+    --yellow: #FFC93C;
+    --yellow-ink: #2A1A00;
+    --pink: #FF5C93;
+    --ok: #4FE0A0;
+    --bad: #FF7A8A;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--text); font: 400 1rem/1.6 "Be Vietnam Pro", system-ui, sans-serif;
+    background: var(--night);
+    background-image: radial-gradient(60rem 28rem at 15% -8rem, #3B1F6E 0%, transparent 70%);
+    background-repeat: no-repeat;
+    min-height: 100vh;
+  }
+  main { max-width: 38rem; margin: 0 auto; padding: 2.2rem 1rem 4rem; }
+  h1, h2, .num { font-family: "Bricolage Grotesque", system-ui, sans-serif; margin: 0; }
+  h1 { font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 800; line-height: .95; letter-spacing: -0.035em; }
+  h2 { font-size: 1.25rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; display: flex; gap: .65rem; align-items: center; }
+  h2 .n { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 2px solid var(--line); font-size: .9rem; color: var(--muted); }
+  .lead { margin: .7rem 0 0; color: var(--muted); max-width: 34rem; }
+  .lead b { color: var(--text); font-weight: 700; }
+  .num { font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  .me { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: 1.6rem; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; }
+  .me small { display: block; color: var(--muted); font-size: .8rem; }
+  .me .num { font-size: 2rem; font-weight: 800; line-height: 1; color: var(--yellow); }
+  .me .who { text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+
+  nav { position: sticky; top: 0; z-index: 2; display: flex; gap: .25rem; margin: 1rem -1rem 0; padding: .6rem 1rem; background: color-mix(in srgb, var(--night) 88%, transparent); backdrop-filter: blur(8px); overflow-x: auto; }
+  nav button { flex: 1 0 auto; border: 0; background: none; padding: .55rem .65rem; border-radius: 999px; font: 700 .9rem/1.2 "Be Vietnam Pro", sans-serif; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  nav button[aria-selected=true] { background: var(--text); color: var(--night); }
+
+  section { margin-top: 2rem; }
+
+  .board { margin: 1rem 0 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .35rem; }
+  .board legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pkg { position: relative; display: flex; align-items: baseline; gap: .55rem; padding: .7rem 1rem; border-radius: 14px; cursor: pointer; transition: background .15s ease; }
+  .pkg:hover { background: var(--surface); }
+  .pkg input { position: absolute; opacity: 0; pointer-events: none; }
+  .pkg .q { font: 800 1.5rem/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .pkg .u { color: var(--muted); font-size: .9rem; }
+  .pkg .dots { flex: 1; align-self: center; border-bottom: 2px dotted var(--line); min-width: 1rem; transform: translateY(.3rem); }
+  .pkg .p { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pkg .off { font-size: .75rem; font-weight: 700; color: var(--night); background: var(--pink); border-radius: 999px; padding: .05rem .45rem; align-self: center; }
+  .pkg:has(input:checked) { background: var(--yellow); color: var(--yellow-ink); }
+  .pkg:has(input:checked) .u { color: var(--yellow-ink); opacity: .75; }
+  .pkg:has(input:checked) .dots { border-color: color-mix(in srgb, var(--yellow-ink) 35%, transparent); }
+  .pkg:has(input:focus-visible) { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+  .row { display: flex; gap: .8rem; align-items: center; margin-top: 1rem; padding: 0 1rem; color: var(--muted); font-size: .95rem; }
+  .row label { flex: none; }
+  .row input { margin-top: 0; max-width: 11rem; }
+
+  label.field { display: block; margin-top: 1rem; font-weight: 500; }
+  label.field span { display: block; font-size: .84rem; color: var(--muted); font-weight: 400; }
+  input[type=text], input[type=number], input[type=password], textarea, select {
+    width: 100%; margin-top: .35rem; padding: .72rem .9rem; font: inherit; color: var(--text);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  }
+  input::placeholder, textarea::placeholder { color: #6E6196; }
+  textarea { min-height: 4.8rem; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--yellow); }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+  .methods { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+  .method { display: block; padding: .85rem .95rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
+  .method input { position: absolute; opacity: 0; pointer-events: none; }
+  .method b { display: block; }
+  .method small { display: block; color: var(--muted); font-size: .82rem; line-height: 1.4; margin-top: .2rem; }
+  .method:has(input:checked) { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .chips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: .45rem 1rem; font: 700 .95rem/1.2 "Be Vietnam Pro", sans-serif; color: var(--text); cursor: pointer; }
+  .chips button[aria-pressed=true] { background: var(--text); color: var(--night); border-color: var(--text); }
+
+  .checkout { margin-top: 2rem; padding-top: 1.2rem; border-top: 1px dashed var(--line); }
+  .total { display: flex; justify-content: space-between; align-items: baseline; }
+  .total span { color: var(--muted); }
+  .total .num { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.02em; }
+  button.go {
+    width: 100%; margin-top: 1rem; padding: .95rem; border: 0; border-radius: 16px; cursor: pointer;
+    background: var(--yellow); color: var(--yellow-ink); font: 800 1.1rem/1 "Bricolage Grotesque", sans-serif;
+  }
+  button.go:hover { filter: brightness(1.05); }
+  button.go:active { transform: translateY(1px); }
+  button.go:disabled { opacity: .55; cursor: wait; }
+  .error { color: var(--bad); font-weight: 500; min-height: 1.4em; margin: .6rem 0 0; }
+  .okmsg { color: var(--ok); font-weight: 500; min-height: 1.4em; margin: .6rem 0 0; }
+
+  .sheet { background: var(--text); color: var(--night); border-radius: 22px; padding: 1.3rem 1.2rem 1.4rem; margin-top: 1rem; }
+  .qr { display: block; width: min(100%, 290px); aspect-ratio: 1; margin: 0 auto 1rem; }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr auto; gap: .6rem .8rem; align-items: center; }
+  dt { color: #6B5E8E; font-size: .88rem; }
+  dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+  dd.code { font: 800 1.4rem/1 "Bricolage Grotesque", sans-serif; color: #D6245F; }
+  .copy { border: 1px solid #D9D0EE; background: #FFFFFF; color: var(--night); border-radius: 999px; padding: .25rem .75rem; font: 500 .82rem/1.4 "Be Vietnam Pro", sans-serif; cursor: pointer; }
+  .warn { margin: 1rem 0 0; font-size: .88rem; color: #5A4D7C; }
+  .warn b { color: var(--night); }
+
+  .status { display: flex; gap: .8rem; align-items: center; margin-top: 1rem; padding: .95rem 1.05rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-weight: 500; }
+  .status.paid { border-color: var(--ok); color: var(--ok); }
+  .status.bad { border-color: var(--bad); color: var(--bad); }
+  .dot { width: .65rem; height: .65rem; border-radius: 50%; background: var(--yellow); flex: none; animation: pulse 1.4s ease-in-out infinite; }
+  .status.paid .dot, .status.bad .dot { animation: none; background: currentColor; }
+  .room { display: block; margin-top: .3rem; font: 800 2.1rem/1 "Bricolage Grotesque", sans-serif; color: var(--text); letter-spacing: -0.02em; }
+  .done { text-align: center; padding: 1.4rem 0 .4rem; animation: pop .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+  .done .num { display: block; font-size: 2.5rem; font-weight: 800; letter-spacing: -0.03em; color: var(--night); }
+  .done small { color: #5A4D7C; }
+  .link { display: block; margin: 1.3rem auto 0; background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font: 500 .95rem "Be Vietnam Pro", sans-serif; cursor: pointer; }
+
+  ul.list, ol { list-style: none; margin: .8rem 0 0; padding: 0; }
+  .list li { display: flex; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+  .list small { display: block; color: var(--muted); font-size: .82rem; }
+  .plus { color: var(--ok); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .minus { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  ol li { display: flex; align-items: center; gap: .9rem; padding: .7rem .8rem; border-radius: 12px; }
+  ol li:nth-child(odd) { background: var(--surface); }
+  ol .place { font: 800 1.35rem/1 "Bricolage Grotesque", sans-serif; width: 1.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  ol li:nth-child(-n+3) .place { color: var(--yellow); }
+  ol .who { flex: 1; overflow-wrap: anywhere; }
+  ol b { font-variant-numeric: tabular-nums; }
+  ol li.mine { outline: 2px solid var(--pink); }
+  .seg { display: flex; gap: .4rem; margin-top: 1rem; flex-wrap: wrap; }
+  .seg button { border: 1px solid var(--line); background: none; border-radius: 999px; padding: .35rem .9rem; font: 500 .9rem "Be Vietnam Pro", sans-serif; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--night); }
+  .empty { color: var(--muted); }
+  .list li.empty, ol li.empty { background: none; border: 0; }
+
+  .gate { margin-top: 1.8rem; padding: 1.35rem 1.2rem; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+  .gate p { margin: .55rem 0 0; color: var(--muted); }
+  .cmd { display: inline-block; margin: .8rem 0 .2rem; padding: .35rem 1rem; border-radius: 12px; background: var(--yellow); color: var(--yellow-ink); font: 800 1.5rem/1.1 "Bricolage Grotesque", sans-serif; }
+  .card { margin-top: 1rem; padding: 1rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  .kv { display: grid; grid-template-columns: auto 1fr auto; gap: .5rem .7rem; align-items: center; font-size: .9rem; }
+  .kv span.k { color: var(--muted); }
+  .kv code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .82rem; background: var(--night); padding: .2rem .45rem; border-radius: 8px; overflow-wrap: anywhere; color: var(--yellow); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+  .btn-sm { border: 1px solid var(--line); background: var(--raised); color: var(--text); border-radius: 999px; padding: .42rem .9rem; font: 600 .85rem/1.2 "Be Vietnam Pro", sans-serif; cursor: pointer; }
+  .btn-sm:hover { border-color: var(--yellow); }
+  .btn-sm.ok { border-color: var(--ok); color: var(--ok); }
+  .btn-sm.bad { border-color: var(--bad); color: var(--bad); }
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 700; }
+  .pill.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .pill.warn { background: color-mix(in srgb, var(--yellow) 18%, transparent); color: var(--yellow); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+  .chk { display: flex; gap: .5rem; align-items: center; margin-top: .8rem; font-size: .9rem; color: var(--muted); cursor: pointer; }
+  .chk input { width: auto; margin: 0; }
+  .pre { margin-top: .75rem; padding: .7rem .85rem; border-radius: 12px; background: var(--night); border: 1px solid var(--line); font-size: .84rem; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  footer { margin-top: 3rem; font-size: .85rem; color: var(--muted); }
+
+  @keyframes pulse { 50% { opacity: .3; } }
+  @keyframes pop { from { transform: scale(.85); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 520px) { .methods, .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title">Nạp xu WePlay</h1>
+    <p class="lead" id="rate">Đang tải bảng giá…</p>
+  </header>
+
+  <div id="gate" hidden>
+    <div class="gate">
+      <h2>Đăng nhập bằng Zalo</h2>
+      <p>Website dùng chung ví, lịch sử và top nạp với bot. Nhắn lệnh này cho bot trên Zalo, bot gửi bạn link đăng nhập riêng:</p>
+      <span class="cmd" id="gateCmd">!web</span>
+      <p>Mở link đó là vào thẳng, không cần mật khẩu.</p>
+    </div>
+    <section id="publicCatalog" hidden>
+      <h2>Bảng giá xu công khai</h2>
+      <div class="card">
+        <ul class="list" id="publicPrices"></ul>
+      </div>
+    </section>
+    <section id="publicShopSection" hidden>
+      <h2>Sản phẩm đang bán</h2>
+      <div class="card">
+        <ul class="list" id="publicProducts"></ul>
+      </div>
+    </section>
+  </div>
+
+  <div id="app" hidden>
+    <div class="me">
+      <div><small>Số dư ví</small><span class="num" id="balance">0đ</span></div>
+      <div class="who"><span id="myName"></span><small id="myRank"></small></div>
+    </div>
+    <nav role="tablist" aria-label="Chức năng">
+      <button role="tab" data-tab="buy" aria-selected="true">Mua xu</button>
+      <button role="tab" data-tab="nap" aria-selected="false">Nạp ví</button>
+      <button role="tab" data-tab="history" aria-selected="false">Lịch sử</button>
+      <button role="tab" data-tab="top" aria-selected="false">Top nạp</button>
+      <button role="tab" data-tab="admin" id="adminTabBtn" aria-selected="false" hidden>Quản trị SePay</button>
+    </nav>
+
+    <!-- Buy xu -->
+    <div id="tab-buy" role="tabpanel">
+      <form id="order" novalidate>
+        <section>
+          <h2><span class="n">1</span> Chọn gói</h2>
+          <fieldset class="board" id="board"><legend>Chọn gói xu</legend></fieldset>
+          <div class="row"><label for="qty">Số xu khác</label><input type="number" id="qty" inputmode="numeric"></div>
+        </section>
+        <section>
+          <h2><span class="n">2</span> Nhận xu ở đâu</h2>
+          <label class="field" for="account"><span id="accountLabel">ID WePlay</span>
+            <input type="text" id="account" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" required placeholder="Viết liền, không dấu cách">
+          </label>
+          <label class="field" for="note">Ghi chú cho người giao <span>Không bắt buộc. Ví dụ: giờ bạn online, tên trong game.</span>
+            <textarea id="note" maxlength="300"></textarea>
+          </label>
+        </section>
+        <section>
+          <h2><span class="n">3</span> Trả tiền</h2>
+          <div class="methods">
+            <label class="method"><input type="radio" name="pay" value="bank" checked><b>Chuyển khoản</b><small>Quét QR, tiền về là đơn tự duyệt</small></label>
+            <label class="method"><input type="radio" name="pay" value="wallet"><b>Trừ ví</b><small id="walletHint"></small></label>
+          </div>
+        </section>
+        <div class="checkout">
+          <div class="total"><span>Tổng tiền</span><strong class="num" id="total">0đ</strong></div>
+          <button class="go" type="submit" id="submit">Tạo mã chuyển khoản</button>
+          <p class="error" id="error" role="alert"></p>
+        </div>
+      </form>
+
+      <div id="pay" hidden>
+        <section>
+          <h2 id="payTitle">Quét mã để chuyển khoản</h2>
+          <div class="sheet" id="sheet">
+            <div id="qrBlock">
+              <img class="qr" id="qr" alt="Mã QR chuyển khoản">
+              <dl>
+                <dt>Ngân hàng</dt><dd id="bankCode"></dd><span></span>
+                <dt>Số TK</dt><dd id="bankNumber"></dd><button type="button" class="copy" data-copy="bankNumber">Chép</button>
+                <dt>Chủ TK</dt><dd id="bankName"></dd><span></span>
+                <dt>Số tiền</dt><dd id="payAmount"></dd><button type="button" class="copy" data-copy="payAmount" data-raw="">Chép</button>
+                <dt>Nội dung</dt><dd class="code" id="payContent"></dd><button type="button" class="copy" data-copy="payContent">Chép</button>
+              </dl>
+              <p class="warn">Chuyển đúng số tiền và giữ nguyên nội dung <b class="contentCopy"></b> để đơn tự duyệt. Mã hết hạn sau <b id="countdown">30:00</b>.</p>
+            </div>
+            <div class="done" id="done" hidden><span class="num" id="doneText">Đã thanh toán</span><small id="doneSub"></small></div>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite"><span class="dot"></span><span id="statusText"></span></div>
+          <button type="button" class="link" id="again">Đặt đơn khác</button>
+        </section>
+      </div>
+    </div>
+
+    <!-- Wallet top-up -->
+    <div id="tab-nap" role="tabpanel" hidden>
+      <section>
+        <h2>Nạp tiền vào ví</h2>
+        <p class="lead">Tiền vào ví tự động sau 1–2 phút. Dùng ví để mua xu ở đây hoặc mua hàng trong bot.</p>
+        <div class="chips" id="chips"></div>
+        <div class="row" style="padding:0"><label for="napAmount">Số khác</label><input type="number" id="napAmount" inputmode="numeric" min="1000" step="1000" placeholder="50000"></div>
+        <button class="go" type="button" id="napGo">Lấy mã nạp</button>
+        <p class="error" id="napError" role="alert"></p>
+      </section>
+      <div id="napPay" hidden>
+        <div class="sheet">
+          <img class="qr" id="napQr" alt="Mã QR nạp ví">
+          <dl>
+            <dt>Ngân hàng</dt><dd id="napBank"></dd><span></span>
+            <dt>Số TK</dt><dd id="napNumber"></dd><button type="button" class="copy" data-copy="napNumber">Chép</button>
+            <dt>Chủ TK</dt><dd id="napName"></dd><span></span>
+            <dt>Số tiền</dt><dd id="napMoney"></dd><span></span>
+            <dt>Nội dung</dt><dd class="code" id="napContent"></dd><button type="button" class="copy" data-copy="napContent">Chép</button>
+          </dl>
+          <p class="warn">Nội dung <b id="napContent2"></b> là mã ví của bạn, dùng được mãi. Chuyển bao nhiêu, ví cộng bấy nhiêu.</p>
+        </div>
+        <div class="status" id="napStatus" role="status" aria-live="polite"><span class="dot"></span><span id="napStatusText">Đang chờ tiền về…</span></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div id="tab-history" role="tabpanel" hidden>
+      <section>
+        <h2>Đơn xu gần đây</h2>
+        <ul class="list" id="orders"></ul>
+      </section>
+      <section>
+        <h2>Giao dịch ví</h2>
+        <ul class="list" id="history"></ul>
+      </section>
+    </div>
+
+    <!-- Top -->
+    <div id="tab-top" role="tabpanel" hidden>
+      <section>
+        <h2>Top nạp</h2>
+        <div class="seg" id="periods">
+          <button type="button" data-p="ngay" aria-pressed="false">Hôm nay</button>
+          <button type="button" data-p="tuan" aria-pressed="false">Tuần này</button>
+          <button type="button" data-p="thang" aria-pressed="true">Tháng này</button>
+          <button type="button" data-p="all" aria-pressed="false">Mọi lúc</button>
+        </div>
+        <ol id="top"></ol>
+      </section>
+    </div>
+
+    <!-- Admin SePay & Tunnel Hub -->
+    <div id="tab-admin" role="tabpanel" hidden>
+      <section>
+        <h2>Kết nối SePay & Tên miền</h2>
+        <div class="card">
+          <div class="kv">
+            <span class="k">Webhook SePay</span>
+            <code id="admWebhookUrl">-</code>
+            <button type="button" class="btn-sm" id="admCopyHook">Chép</button>
+            <span class="k">URL đang chạy</span>
+            <code id="admLiveUrl">-</code>
+            <span></span>
+            <span class="k">Cloudflare Tunnel</span>
+            <span id="admTunnelBadge">-</span>
+            <span></span>
+            <span class="k">Đồng bộ API SePay</span>
+            <span id="admSyncBadge">-</span>
+            <span></span>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-sm" id="admCheckBtn">Kiểm tra DNS & Kết nối</button>
+            <button type="button" class="btn-sm" id="admTestHookBtn">Test Webhook (/sepay)</button>
+            <button type="button" class="btn-sm" id="admSyncBtn">Đồng bộ SePay ngay</button>
+            <button type="button" class="btn-sm" id="admReloadBtn">Làm mới</button>
+          </div>
+          <div class="pre" id="admDiagBox" hidden></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Cấu hình Ngân hàng, SePay & Tunnel</h2>
+        <form id="admForm" class="card" novalidate>
+          <div class="grid2">
+            <label class="field">Ngân hàng (VietQR)
+              <input type="text" id="admBankCode" placeholder="MB, VCB, ACB...">
+            </label>
+            <label class="field">Prefix nạp ví
+              <input type="text" id="admPrefix" placeholder="NAP">
+            </label>
+          </div>
+          <div class="grid2">
+            <label class="field">Số tài khoản
+              <input type="text" id="admAccNum" placeholder="145556">
+            </label>
+            <label class="field">Tên chủ TK
+              <input type="text" id="admAccName" placeholder="DO DONG QUOC">
+            </label>
+          </div>
+          <label class="field">API Key Webhook SePay <span id="admApiKeyHint">Dùng ở bước xác thực Apikey trên my.sepay.vn</span>
+            <input type="password" id="admApiKey" placeholder="Để trống nếu giữ nguyên">
+          </label>
+          <label class="field">SePay User API Token (dự phòng tự đối soát 25s/lần) <span id="admTokenHint">Lấy trong my.sepay.vn → Cấu hình công ty → API Access</span>
+            <input type="password" id="admUserToken" placeholder="Để trống nếu giữ nguyên">
+          </label>
+          <label class="field">Tên miền Website / Webhook
+            <input type="text" id="admWebUrl" placeholder="https://thuebotzalodoquoc.click">
+          </label>
+          <label class="field">Cloudflare Named Tunnel Token <span id="admTunnelHint">Tạo trong Cloudflare Zero Trust → Tunnels → trỏ về http://localhost:3457</span>
+            <input type="password" id="admTunnelToken" placeholder="Để trống nếu giữ nguyên">
+          </label>
+          <label class="chk"><input type="checkbox" id="admTunnelOn" checked> Bật Cloudflare Tunnel (Named nếu có token, Quick Tunnel nếu chưa có)</label>
+          <button type="submit" class="go" id="admSaveBtn">Lưu cấu hình & Áp dụng ngay</button>
+          <p class="okmsg" id="admOk"></p>
+          <p class="error" id="admErr"></p>
+        </form>
+      </section>
+
+      <section>
+        <h2>Đơn chờ chuyển khoản</h2>
+        <div class="card">
+          <ul class="list" id="admWaiting"></ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Nhật ký Webhook SePay gần đây</h2>
+        <div class="card">
+          <ul class="list" id="admLogs"></ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>Website và bot Zalo dùng chung một ví. Cần hỗ trợ, nhắn shop trên Zalo kèm mã đơn.</footer>
+</main>
+
+<script>
+(() => {
+  if (!location.pathname.endsWith("/")) history.replaceState(null, "", location.pathname + "/" + location.search);
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const money = (n) => Number(n).toLocaleString("vi-VN") + "đ";
+  const when = (ms) => new Date(ms).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour12: false, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const store = (key, value) => {
+    try {
+      if (value === undefined) return JSON.parse(localStorage.getItem(key));
+      value === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value));
+    } catch { return null; }
+  };
+  const TYPES = { deposit: "Nạp", buy: "Mua hàng", rent: "Thuê bot", admin: "Admin", topup: "Mua xu", refund: "Hoàn tiền" };
+  const STATUS = { unpaid: "Chờ thanh toán", paid: "Đã thanh toán", done: "Đã giao", cancelled: "Đã huỷ", expired: "Hết hạn", pending: "Chờ CK" };
+
+  const params = new URLSearchParams(location.search);
+  if (params.get("k")) { store("webToken", params.get("k")); history.replaceState(null, "", location.pathname); }
+  let token = store("webToken");
+  let service, quantity = 0, me = null, pollTimer, clockTimer, napTimer, napStart = null;
+
+  async function api(path, body) {
+    const res = await fetch(path, {
+      method: body ? "POST" : "GET",
+      headers: { ...(body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: "Bearer " + token } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) { store("webToken", null); token = null; showGate(); }
+    if (!res.ok) throw Object.assign(new Error(data.error || "Không kết nối được shop, thử lại sau."), { status: res.status });
+    return data;
+  }
+
+  function showGate() { $("app").hidden = true; $("gate").hidden = false; }
+
+  // ---- Account ----
+  async function loadMe() {
+    me = await api("api/me");
+    $("balance").textContent = money(me.balance);
+    $("myName").textContent = me.name || "ID ..." + me.uid.slice(-4);
+    $("myRank").textContent = me.rank ? "Hạng nạp #" + me.rank : "Chưa nạp lần nào";
+    $("walletHint").textContent = "Số dư " + money(me.balance);
+    $("adminTabBtn").hidden = !me.isAdmin;
+    renderHistory();
+    return me;
+  }
+
+  // ---- Tabs ----
+  for (const b of document.querySelectorAll("nav button")) {
+    b.addEventListener("click", () => {
+      for (const o of document.querySelectorAll("nav button")) { o.setAttribute("aria-selected", String(o === b)); $("tab-" + o.dataset.tab).hidden = o !== b; }
+      if (b.dataset.tab === "history") loadMe().catch(() => {});
+      if (b.dataset.tab === "top") loadTop();
+      if (b.dataset.tab === "admin") loadAdmin().catch(() => {});
+    });
+  }
+
+  // ---- Buy xu ----
+  const basePrice = (q) => Math.round(q * service.rate / 1000);
+  const priceOf = (q) => (service.packages.find((p) => p.qty === q) || {}).price ?? basePrice(q);
+  const payMethod = () => document.querySelector("input[name=pay]:checked").value;
+  function setQuantity(q, fromInput) {
+    quantity = q;
+    $("total").textContent = q ? money(priceOf(q)) : "0đ";
+    if (!fromInput) $("qty").value = q || "";
+    for (const r of document.querySelectorAll("input[name=pkg]")) r.checked = Number(r.value) === q;
+  }
+  function syncButton() { $("submit").textContent = payMethod() === "wallet" ? "Mua bằng ví" : "Tạo mã chuyển khoản"; }
+  for (const r of document.querySelectorAll("input[name=pay]")) r.addEventListener("change", syncButton);
+
+  function renderPublicCatalog(products = []) {
+    if (service?.packages?.length) {
+      $("publicCatalog").hidden = false;
+      $("publicPrices").replaceChildren(...service.packages.map((p) =>
+        el("li", {}, el("span", {}, p.qty.toLocaleString("vi-VN") + " " + service.unit), el("span", { className: "plus", textContent: money(p.price) })),
+      ));
+    }
+    if (products.length) {
+      $("publicShopSection").hidden = false;
+      $("publicProducts").replaceChildren(...products.map((p) =>
+        el("li", {}, el("span", {}, `[${p.code}] ${p.name}`, el("small", { textContent: (p.description ? p.description + " • " : "") + "Còn " + p.stock })), el("span", { className: "plus", textContent: money(p.price) })),
+      ));
+    }
+  }
+
+  function renderService(prefix, products) {
+    document.title = "Nạp " + service.name;
+    $("title").textContent = "Nạp " + service.name;
+    $("rate").replaceChildren("Chuyển khoản là có xu, người giao vào room đưa tận tay. Giá gốc ", el("b", { textContent: money(service.rate) + " / 1.000 " + service.unit }), ".");
+    $("gateCmd").textContent = prefix + "web";
+    $("accountLabel").textContent = service.label;
+    Object.assign($("qty"), { min: service.min, max: service.max, step: service.step, placeholder: service.min.toLocaleString("vi-VN") });
+    for (const p of service.packages) {
+      const input = el("input", { type: "radio", name: "pkg", value: p.qty });
+      input.addEventListener("change", () => setQuantity(p.qty));
+      const off = Math.round((1 - p.price / basePrice(p.qty)) * 100);
+      $("board").append(el("label", { className: "pkg" }, input,
+        el("span", { className: "q", textContent: p.qty.toLocaleString("vi-VN") }),
+        el("span", { className: "u", textContent: service.unit }),
+        el("span", { className: "dots" }),
+        ...(off >= 1 ? [el("span", { className: "off", textContent: "-" + off + "%" })] : []),
+        el("span", { className: "p", textContent: money(p.price) })));
+    }
+    $("qty").addEventListener("input", () => setQuantity(Math.trunc(Number($("qty").value)) || 0, true));
+    setQuantity(service.packages[0]?.qty || 0);
+    renderPublicCatalog(products);
+  }
+
+  $("order").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("error").textContent = "";
+    const account = $("account").value.trim();
+    if (!quantity) return ($("error").textContent = "Chọn một gói hoặc nhập số xu.");
+    if (!account || /\s/.test(account)) { $("account").focus(); return ($("error").textContent = "Nhập " + service.label + " viết liền, không có dấu cách."); }
+    $("submit").disabled = true;
+    try {
+      const order = await api("api/xu/order", { service: service.code, quantity, account, note: $("note").value, wallet: payMethod() === "wallet" });
+      store("xuOrder", { ...order, quantity });
+      showOrder({ ...order, quantity });
+      loadMe().catch(() => {});
+    } catch (err) {
+      $("error").textContent = err.message;
+    } finally {
+      $("submit").disabled = false;
+    }
+  });
+
+  function showOrder(o) {
+    $("order").hidden = true;
+    $("pay").hidden = false;
+    $("done").hidden = true;
+    const byBank = o.status === "unpaid" && o.qr;
+    $("qrBlock").hidden = !byBank;
+    $("payTitle").textContent = byBank ? "Quét mã để chuyển khoản" : "Đơn #" + o.id;
+    if (byBank) {
+      $("qr").src = o.qr;
+      $("bankCode").textContent = o.bank.code;
+      $("bankNumber").textContent = o.bank.number;
+      $("bankName").textContent = o.bank.name || "-";
+      $("payAmount").textContent = money(o.amount);
+      $("payAmount").nextElementSibling.dataset.raw = String(o.amount);
+      $("payContent").textContent = o.content;
+      for (const n of document.querySelectorAll(".contentCopy")) n.textContent = o.content;
+      const tick = () => {
+        const left = Math.max(0, o.expiresAt - Date.now());
+        $("countdown").textContent = String(Math.floor(left / 60000)).padStart(2, "0") + ":" + String(Math.floor(left / 1000) % 60).padStart(2, "0");
+      };
+      tick();
+      clearInterval(clockTimer);
+      clockTimer = setInterval(tick, 1000);
+      setStatus($("status"), "wait", "Đang chờ tiền về cho đơn #" + o.id + "…");
+    }
+    $("sheet").hidden = !byBank;
+    poll(o);
+    $("pay").scrollIntoView({ block: "start" });
+  }
+
+  function setStatus(box, kind, text, room) {
+    box.className = "status" + (kind === "paid" ? " paid" : kind === "bad" ? " bad" : "");
+    box.lastElementChild.replaceChildren(text, ...(room ? [el("span", { className: "room", textContent: "Room " + room })] : []));
+  }
+
+  async function poll(o) {
+    clearTimeout(pollTimer);
+    let s;
+    try { s = await api("api/xu/order/" + o.id); }
+    catch (err) {
+      if (err.status === 404) return $("again").click();
+      if (token) pollTimer = setTimeout(() => poll(o), 8000);
+      return;
+    }
+    if (s.status === "unpaid") { pollTimer = setTimeout(() => poll(o), 4000); return; }
+    clearInterval(clockTimer);
+    if ((s.status === "paid" || s.status === "done") && $("done").hidden) {
+      $("qrBlock").hidden = true;
+      $("sheet").hidden = false;
+      $("done").hidden = false;
+      $("doneText").textContent = o.quantity ? "+" + Number(o.quantity).toLocaleString("vi-VN") + " " + service.unit : "Đã thanh toán";
+      $("doneSub").textContent = "Đơn #" + o.id + " đã thanh toán";
+      loadMe().catch(() => {});
+    }
+    const box = $("status");
+    if (s.status === "paid" && s.claimed) setStatus(box, "paid", "Người giao đã nhận đơn. Vào room này để nhận xu:", s.room || "(hỏi shop)");
+    else if (s.status === "paid") setStatus(box, "paid", "Đang chờ người giao nhận đơn. Bot cũng sẽ báo bạn trên Zalo.");
+    else if (s.status === "done") { setStatus(box, "paid", "Đơn #" + o.id + " đã giao xong. Cảm ơn bạn!"); store("xuOrder", null); return; }
+    else if (s.status === "expired") setStatus(box, "bad", "Mã đã hết hạn. Nếu bạn đã chuyển tiền, tiền vẫn vào ví và đơn tự duyệt khi tiền về.");
+    else { setStatus(box, "bad", "Đơn #" + o.id + " đã bị huỷ. Tiền (nếu đã trả) được hoàn vào ví."); store("xuOrder", null); return; }
+    pollTimer = setTimeout(() => poll(o), s.status === "expired" ? 15000 : 6000);
+  }
+
+  $("again").addEventListener("click", () => {
+    clearTimeout(pollTimer); clearInterval(clockTimer); store("xuOrder", null);
+    $("pay").hidden = true; $("order").hidden = false;
+    $("account").value = ""; $("note").value = "";
+  });
+
+  // ---- Wallet top-up ----
+  for (const v of [50000, 100000, 200000, 500000]) {
+    const b = el("button", { type: "button", textContent: v / 1000 + "k" });
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      $("napAmount").value = v;
+      for (const o of $("chips").children) o.setAttribute("aria-pressed", String(o === b));
+    });
+    $("chips").append(b);
+  }
+  $("napAmount").addEventListener("input", () => { for (const o of $("chips").children) o.setAttribute("aria-pressed", "false"); });
+  $("napGo").addEventListener("click", async () => {
+    $("napError").textContent = "";
+    const amount = Math.trunc(Number($("napAmount").value)) || null;
+    try {
+      const d = await api("api/nap", { amount });
+      $("napPay").hidden = false;
+      $("napQr").src = d.qr;
+      $("napBank").textContent = d.bank.code;
+      $("napNumber").textContent = d.bank.number;
+      $("napName").textContent = d.bank.name || "-";
+      $("napMoney").textContent = d.amount ? money(d.amount) : "Tuỳ bạn";
+      $("napContent").textContent = $("napContent2").textContent = d.content;
+      napStart = me ? me.balance : 0;
+      setStatus($("napStatus"), "wait", "Đang chờ tiền về…");
+      clearInterval(napTimer);
+      napTimer = setInterval(async () => {
+        const m = await loadMe().catch(() => null);
+        if (m && m.balance > napStart) {
+          clearInterval(napTimer);
+          setStatus($("napStatus"), "paid", "Đã cộng " + money(m.balance - napStart) + " vào ví. Số dư " + money(m.balance) + ".");
+        }
+      }, 5000);
+      $("napPay").scrollIntoView({ block: "start" });
+    } catch (err) { $("napError").textContent = err.message; }
+  });
+
+  // ---- History ----
+  function renderHistory() {
+    const orders = me.orders.map((o) => el("li", {},
+      el("span", {}, "#" + o.id + ", " + o.quantity.toLocaleString("vi-VN") + " xu", el("small", { textContent: (STATUS[o.status] || o.status) + (o.claimed && o.status === "paid" ? ", đã có người nhận" : "") + ", ID " + o.account + ", " + when(o.at) })),
+      el("span", { className: "minus", textContent: money(o.amount) })));
+    $("orders").replaceChildren(...(orders.length ? orders : [el("li", { className: "empty", textContent: "Chưa có đơn xu nào. Chọn gói ở tab Mua xu để bắt đầu." })]));
+    const rows = me.history.map((t) => el("li", {},
+      el("span", {}, TYPES[t.type] || t.type, el("small", { textContent: (t.note ? t.note + ", " : "") + when(t.at) })),
+      el("span", { className: t.amount > 0 ? "plus" : "minus", textContent: (t.amount > 0 ? "+" : "") + money(t.amount) })));
+    $("history").replaceChildren(...(rows.length ? rows : [el("li", { className: "empty", textContent: "Chưa có giao dịch nào." })]));
+  }
+
+  // ---- Top ----
+  let period = "thang";
+  for (const b of document.querySelectorAll("#periods button")) {
+    b.addEventListener("click", () => {
+      period = b.dataset.p;
+      for (const o of document.querySelectorAll("#periods button")) o.setAttribute("aria-pressed", String(o === b));
+      loadTop();
+    });
+  }
+  async function loadTop() {
+    try {
+      const { rows } = await api("api/top?period=" + period);
+      const items = rows.map((r, i) => el("li", { className: r.me ? "mine" : "" },
+        el("span", { className: "place", textContent: String(i + 1) }),
+        el("span", { className: "who", textContent: r.name + (r.me ? " (bạn)" : "") }),
+        el("b", { textContent: money(r.total) })));
+      $("top").replaceChildren(...(items.length ? items : [el("li", { className: "empty", textContent: "Chưa có ai nạp trong khoảng này." })]));
+    } catch (err) { $("top").replaceChildren(el("li", { className: "empty", textContent: err.message })); }
+  }
+
+  // ---- Admin Hub ----
+  function renderAdmin(data) {
+    const c = data.config, t = data.tunnel, r = data.sepayRuntime;
+    $("admWebhookUrl").textContent = c.webhookEndpoint || "(chưa đặt webUrl)";
+    $("admLiveUrl").textContent = c.effectiveBase || "(chưa sẵn sàng)";
+    const tLabel = t.mode === "named"
+      ? (t.connected ? "Named Tunnel: ĐÃ KẾT NỐI" : "Named Tunnel: đang kết nối...")
+      : t.mode === "quick"
+        ? (t.connected ? "Quick Tunnel tạm: ĐÃ KẾT NỐI" : "Quick Tunnel: đang khởi động...")
+        : "Đang tắt";
+    $("admTunnelBadge").replaceChildren(
+      el("span", { className: "pill " + (t.connected ? "ok" : t.mode === "off" ? "bad" : "warn"), textContent: tLabel }),
+      ...(t.lastError ? [el("small", { style: "display:block;color:var(--bad)", textContent: t.lastError })] : []),
+    );
+    const syncText = c.hasUserApiToken
+      ? (r.lastPollError ? "Lỗi: " + r.lastPollError : r.lastPollAt ? "Đang bật • quét lúc " + when(r.lastPollAt) : "Đang bật (chờ lượt quét)")
+      : "Chưa cài User API Token";
+    $("admSyncBadge").replaceChildren(
+      el("span", { className: "pill " + (c.hasUserApiToken ? (r.lastPollError ? "bad" : "ok") : "warn"), textContent: syncText }),
+    );
+
+    $("admBankCode").value = c.bankCode;
+    $("admPrefix").value = c.prefix;
+    $("admAccNum").value = c.accountNumber;
+    $("admAccName").value = c.accountName;
+    $("admWebUrl").value = c.webUrl || c.webhookUrl;
+    $("admTunnelOn").checked = c.tunnel;
+    $("admApiKey").value = "";
+    $("admUserToken").value = "";
+    $("admTunnelToken").value = "";
+    $("admApiKeyHint").textContent = c.hasApiKey ? "Hiện tại: " + c.apiKeyMasked + " (để trống nếu giữ nguyên)" : "Chưa cài API key webhook";
+    $("admTokenHint").textContent = c.hasUserApiToken ? "Hiện tại: " + c.userApiTokenMasked + " (để trống nếu giữ nguyên)" : "Chưa cài token đối soát dự phòng";
+    $("admTunnelHint").textContent = c.hasTunnelToken ? "Hiện tại: " + c.tunnelTokenMasked + " (đã cài Named Tunnel)" : "Chưa cài Tunnel Token (đang dùng Quick Tunnel)";
+
+    const waitItems = (data.waitingOrders || []).map((o) => {
+      const btnOk = el("button", { type: "button", className: "btn-sm ok", textContent: "Duyệt" });
+      btnOk.addEventListener("click", () => handleOrderAction(o.code, "approve"));
+      const btnCancel = el("button", { type: "button", className: "btn-sm bad", textContent: "Huỷ" });
+      btnCancel.addEventListener("click", () => handleOrderAction(o.code, "cancel"));
+      return el("li", {},
+        el("span", {}, `${o.code} • ${o.what} (${money(o.amount)})`, el("small", { textContent: `${o.name || o.uid} • ${STATUS[o.status] || o.status} • ${when(o.created_at)}` })),
+        el("span", { style: "display:flex;gap:.35rem;align-items:center" }, btnOk, btnCancel),
+      );
+    });
+    $("admWaiting").replaceChildren(...(waitItems.length ? waitItems : [el("li", { className: "empty", textContent: "Không có đơn chờ chuyển khoản nào." })]));
+
+    const logItems = (data.webhooks || []).map((w) => {
+      const ok = String(w.status || "").startsWith("credited");
+      return el("li", {},
+        el("span", {}, `${w.status} ${w.tx_id ? "#" + w.tx_id : ""}`, el("small", { textContent: `${when(w.created_at)} • ${w.account_name || "?"} • ${w.content || w.note || "-"}` })),
+        el("span", { className: ok ? "plus" : "minus", textContent: w.amount ? money(w.amount) : "-" }),
+      );
+    });
+    $("admLogs").replaceChildren(...(logItems.length ? logItems : [el("li", { className: "empty", textContent: "Chưa ghi nhận webhook SePay nào." })]));
+  }
+
+  async function loadAdmin() {
+    const data = await api("api/admin/sepay");
+    renderAdmin(data);
+  }
+
+  async function handleOrderAction(code, action) {
+    $("admErr").textContent = ""; $("admOk").textContent = "";
+    try {
+      const res = await api("api/admin/orders/action", { code, action });
+      $("admOk").textContent = res.text || "Thành công";
+      await loadAdmin();
+    } catch (err) { $("admErr").textContent = err.message; }
+  }
+
+  $("admCopyHook").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("admWebhookUrl").textContent); $("admCopyHook").textContent = "Đã chép"; }
+    catch { $("admCopyHook").textContent = "Chép tay"; }
+    setTimeout(() => ($("admCopyHook").textContent = "Chép"), 1500);
+  });
+
+  $("admReloadBtn").addEventListener("click", () => loadAdmin().catch((e) => ($("admErr").textContent = e.message)));
+  $("admCheckBtn").addEventListener("click", async () => {
+    const box = $("admDiagBox"); box.hidden = false; box.textContent = "Đang kiểm tra DNS và kết nối HTTPS...";
+    try {
+      const d = await api("api/admin/sepay/check", {});
+      box.textContent = [
+        `Chẩn đoán: ${d.diagnosis}`,
+        `Local HTTP: ${d.localHealth?.ok ? "OK (200)" : "Lỗi"}`,
+        `DNS (${d.hostname || "-"}): ${d.dns?.resolved ? d.dns.records.join(", ") : (d.dns?.error || "Chưa phân giải")}`,
+        d.dns?.nameservers?.length ? `Nameserver: ${d.dns.nameservers.join(", ")}` : "",
+        d.publicHealth ? `HTTPS /health: ${d.publicHealth.ok ? "OK (200)" : (d.publicHealth.error || "HTTP " + d.publicHealth.status)}` : "",
+        d.publicSepay ? `HTTPS /sepay: ${d.publicSepay.ok ? "OK (200)" : (d.publicSepay.error || "HTTP " + d.publicSepay.status)}` : "",
+        d.tunnelHealth ? `Tunnel tạm: ${d.tunnelHealth.ok ? "OK (200)" : "Lỗi"}` : "",
+      ].filter(Boolean).join("\n");
+    } catch (err) { box.textContent = err.message; }
+  });
+  $("admTestHookBtn").addEventListener("click", async () => {
+    const box = $("admDiagBox"); box.hidden = false; box.textContent = "Đang test POST /sepay nội bộ...";
+    try {
+      const r = await api("api/admin/sepay/test", {});
+      box.textContent = r.ok
+        ? `Webhook nội bộ OK (HTTP ${r.status} tại ${r.endpoint})\nPhản hồi: ${JSON.stringify(r.response)}`
+        : `Test thất bại: ${r.error || ("HTTP " + r.status + " " + JSON.stringify(r.response || {}))}`;
+    } catch (err) { box.textContent = err.message; }
+  });
+  $("admSyncBtn").addEventListener("click", async () => {
+    const box = $("admDiagBox"); box.hidden = false; box.textContent = "Đang đồng bộ giao dịch từ my.sepay.vn...";
+    try {
+      const r = await api("api/admin/sepay/sync", {});
+      box.textContent = r.checkedAccounts
+        ? `Đã kiểm tra ${r.checkedAccounts} TK • Lấy ${r.fetched} GD • Cộng mới ${r.credited} • Bỏ qua ${r.skipped}${r.errors?.length ? "\nLỗi: " + r.errors.join("; ") : ""}`
+        : "Chưa cài SePay User API Token (chỉ cần nhập nếu muốn đối soát dự phòng).";
+      await loadAdmin();
+    } catch (err) { box.textContent = err.message; }
+  });
+
+  $("admForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("admOk").textContent = ""; $("admErr").textContent = "";
+    $("admSaveBtn").disabled = true;
+    try {
+      const data = await api("api/admin/sepay/config", {
+        bankCode: $("admBankCode").value,
+        prefix: $("admPrefix").value,
+        accountNumber: $("admAccNum").value,
+        accountName: $("admAccName").value,
+        apiKey: $("admApiKey").value,
+        userApiToken: $("admUserToken").value,
+        webUrl: $("admWebUrl").value,
+        tunnelToken: $("admTunnelToken").value,
+        tunnel: $("admTunnelOn").checked,
+      });
+      renderAdmin(data);
+      $("admOk").textContent = "Đã lưu cấu hình và áp dụng thành công.";
+    } catch (err) {
+      $("admErr").textContent = err.message;
+    } finally {
+      $("admSaveBtn").disabled = false;
+    }
+  });
+
+  // ---- Copy buttons ----
+  for (const b of document.querySelectorAll(".copy")) {
+    b.addEventListener("click", async () => {
+      const text = b.dataset.raw || $(b.dataset.copy).textContent;
+      try { await navigator.clipboard.writeText(text); b.textContent = "Đã chép"; } catch { b.textContent = "Chép tay"; }
+      setTimeout(() => (b.textContent = "Chép"), 1500);
+    });
+  }
+
+  // ---- Start ----
+  api("api/xu").then(async ({ services, prefix, products }) => {
+    service = services[0];
+    if (!service) return ($("rate").textContent = "Shop chưa mở bán xu.");
+    renderService(prefix, products || []);
+    if (!token) return showGate();
+    await loadMe();
+    $("app").hidden = false;
+    const saved = store("xuOrder");
+    if (saved && saved.id) showOrder(saved);
+  }).catch((err) => ($("rate").textContent = err.message));
+})();
+</script>
+</body>
+</html>

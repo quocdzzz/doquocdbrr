@@ -1,0 +1,20 @@
+{
+  "prefix": "!",
+  "ownerId": "1000000001",
+  "database": {
+    "database": "zalobotsell_test"
+  },
+  "bank": {
+    "prefix": "NAP",
+    "orderPrefix": "DH",
+    "topupPrefix": "XU",
+    "bankCode": "MB",
+    "accountNumber": "145556",
+    "accountName": "DO DONG QUOC",
+    "apiKey": "reworkkey1234567",
+    "userApiToken": ""
+  },
+  "webUrl": "https://thuebotzalodoquoc.click",
+  "webhookUrl": "https://thuebotzalodoquoc.click",
+  "tunnel": false
+}

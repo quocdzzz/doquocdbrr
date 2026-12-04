@@ -1,0 +1,6 @@
+HUONG DAN SU DUNG BOT9
+- Xem anh menu tong hop: ^menu
+- Xem chi tiet nhom: ^menu game | ^menu ai | ^menu tool | ^menu info | ^menu media
+- Tim nhanh lenh: ^cmd find <tu khoa>
+- Tu dong tai link MXH: ^autodown on
+- Dang ky xu ao choi minigame: ^dangky -> ^game
