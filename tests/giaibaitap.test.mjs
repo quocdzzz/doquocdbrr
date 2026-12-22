@@ -399,10 +399,10 @@ assert.ok(allOutText.includes("Tính Δ = (-5)² - 4·1·6 = 1 > 0"), "Essay ste
   const subRuns = buildFormattedRuns("a_M = (F - f_ms1 - f_ms2)/M + t^n");
   assert.ok(!subRuns.includes("_"), `Should not contain raw underscore, got: ${subRuns}`);
   assert.ok(!subRuns.includes("^"), `Should not contain raw caret, got: ${subRuns}`);
-  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/><w:t>M</w:t>'));
-  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/><w:t>ms1</w:t>'));
-  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/><w:t>ms2</w:t>'));
-  assert.ok(subRuns.includes('<w:vertAlign w:val="superscript"/><w:t>n</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/></w:rPr><w:t>M</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/></w:rPr><w:t>ms1</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/></w:rPr><w:t>ms2</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="superscript"/></w:rPr><w:t>n</w:t>'));
 }
 
 console.log("ALL GIAIBAITAP TESTS PASSED!");
