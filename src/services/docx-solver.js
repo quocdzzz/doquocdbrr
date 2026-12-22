@@ -484,7 +484,7 @@ function hasMultipleOptions(text) {
 }
 
 /** Groups paragraphs into chunks for Gemini without splitting questions mid-way. */
-function buildChunks(blocks, { maxChars = 2600, maxImages = 3, maxBlocks = 22 } = {}) {
+function buildChunks(blocks, { maxChars = 5000, maxImages = 6, maxBlocks = 45 } = {}) {
   const chunks = [];
   let current = [];
   let chars = 0;
@@ -494,8 +494,8 @@ function buildChunks(blocks, { maxChars = 2600, maxImages = 3, maxBlocks = 22 } 
     const bChars = b.text.length + 24;
     const bImgs = b.images.length;
     const looksLikeNewQuestion = /^(?:Câu|Bài|Question|Part|Phần)\s*\d+/i.test(b.text.trim());
-    const softLimitReached = current.length >= 12 || chars >= 1500 || (imgs >= 2 && bImgs > 0);
-    const hardLimitReached = current.length >= maxBlocks || chars + bChars > maxChars * 1.35 || imgs + bImgs > maxImages;
+    const softLimitReached = current.length >= 28 || chars >= 3200 || (imgs >= 4 && bImgs > 0);
+    const hardLimitReached = current.length >= maxBlocks || chars + bChars > maxChars * 1.3 || imgs + bImgs > maxImages;
 
     if (current.length > 0 && ((looksLikeNewQuestion && softLimitReached) || hardLimitReached)) {
       chunks.push(current);
@@ -523,8 +523,8 @@ export const HOMEWORK_EXPLANATION_RULES = `Yêu cầu CHUẨN XÁC 100%, PHÂN T
   4. Tự luận (chứng minh, giải toán, lập trình, đọc hiểu, viết đoạn văn, lập luận)
 - Phân tích kỹ dữ kiện đề bài, nêu rõ công thức / định lý / định luật / kiến thức nền tảng áp dụng.
 - Trình bày các bước giải mạch lạc, từng bước rõ ràng (Bước 1, Bước 2...), giải thích vì sao có bước đó để học sinh hiểu bản chất.
-- Với Trắc nghiệm A/B/C/D: giải thích rõ vì sao đáp án được chọn là đúng và chỉ ra ngắn gọn vì sao các phương án còn lại sai.
-- Với Đúng/Sai: giải thích rõ từng ý a, b, c, d vì sao Đúng hoặc Sai (chỉ rõ chỗ sai và sửa lại cho đúng nếu Sai).
+- Với Trắc nghiệm A/B/C/D: giải thích súc tích, đúng trọng tâm (2–4 dòng: nêu công thức/kiến thức, phép tính chính và lý do chọn, không viết lan man).
+- Với Đúng/Sai: giải thích ngắn gọn từng ý a, b, c, d vì sao Đúng hoặc Sai (chỉ rõ chỗ sai nếu Sai).
 - Với Trả lời ngắn: giải chi tiết từng bước ra đáp số, ghi rõ đơn vị và quy tắc làm tròn (nếu đề yêu cầu).
 - Với Tự luận: trình bày đầy đủ theo bố cục: Phân tích đề & hướng giải -> Lời giải chi tiết từng bước -> Kết luận / Đáp số (với Ngữ văn/Sử/Địa: nêu dàn ý, luận điểm, dẫn chứng cụ thể; với Tin học/Lập trình: giải thích thuật toán, độ phức tạp và code mẫu chuẩn).
 - Dùng ký hiệu toán học Unicode dễ đọc (x², √, π, Δ, ≤, ≥, ≠, ≈, →, ⇒, ∈, °, ×, ÷, ∫, ∑), KHÔNG dùng cú pháp LaTeX thô như $...$ hay \\frac{a}{b} (hãy viết (a)/(b) hoặc a/b).`;
@@ -644,9 +644,19 @@ export async function solveDocxBuffer(inputBuffer, { solveChunkFn = defaultSolve
   if (!nonEmptyBlocks.length) throw new Error("File Word trống, không có chữ hoặc hình ảnh để giải.");
 
   const chunks = buildChunks(nonEmptyBlocks);
+  const chunkResults = new Array(chunks.length);
+  const concurrency = Math.min(3, chunks.length);
+  let nextChunkIdx = 0;
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      while (nextChunkIdx < chunks.length) {
+        const idx = nextChunkIdx++;
+        chunkResults[idx] = await solveChunkFn(chunks[idx]);
+      }
+    }),
+  );
   const allAnswers = [];
-  for (const chunk of chunks) {
-    const res = await solveChunkFn(chunk);
+  for (const res of chunkResults) {
     if (Array.isArray(res?.answers)) allAnswers.push(...res.answers);
   }
 

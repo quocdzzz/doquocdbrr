@@ -13,12 +13,12 @@ export const GEMINI_MODELS = [
   "gemini-2.5-pro",
 ];
 
-// Prioritizes highest-reasoning models first for 100% homework accuracy, with automatic fallback.
+// Prioritizes fast high-accuracy Flash models first for speed, with Pro & Lite fallbacks.
 export const HOMEWORK_GEMINI_MODELS = [
-  "gemini-2.5-pro",
   "gemini-2.5-flash",
   "gemini-3.5-flash",
   "gemini-3.8-flash",
+  "gemini-2.5-pro",
   "gemini-3.1-flash-lite",
   "gemini-3.1-flash-lite-preview",
   "gemini-flash-lite-latest",

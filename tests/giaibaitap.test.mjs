@@ -364,9 +364,9 @@ assert.ok(allOutText.includes("Tính Δ = (-5)² - 4·1·6 = 1 > 0"), "Essay ste
   const recentPdf = getRecentFile("thread_pdf");
   assert.equal(recentPdf.fileName, "de_thi.pdf");
 
-  // Homework model priority checks
-  assert.equal(HOMEWORK_GEMINI_MODELS[0], "gemini-2.5-pro");
-  assert.equal(HOMEWORK_GEMINI_MODELS[1], "gemini-2.5-flash");
+  // Homework model priority checks (fast Flash first, Pro as fallback)
+  assert.equal(HOMEWORK_GEMINI_MODELS[0], "gemini-2.5-flash");
+  assert.ok(HOMEWORK_GEMINI_MODELS.includes("gemini-2.5-pro"));
 
   // 8. Test buildSolvedDocxFromText produces valid .docx with yellow-highlighted answers
   const builtDocx = await buildSolvedDocxFromText(
