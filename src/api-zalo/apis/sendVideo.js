@@ -88,8 +88,8 @@ export const sendVideoFactory = apiFactory()((api, appContext, utils) => {
         if (!localSourcePath) {
           tempVideoPath = path.join(tempDir, `sv_${randomIDTemp()}.mp4`);
           const dl = await safeDownload(String(videoUrl), tempVideoPath, {
-            maxBytes: 25 * 1024 * 1024,
-            timeoutMs: 30_000,
+            maxBytes: 512 * 1024 * 1024,
+            timeoutMs: 180_000,
           });
           localSourcePath = dl.filePath;
           fileSize = dl.size || fileSize;
@@ -98,7 +98,7 @@ export const sendVideoFactory = apiFactory()((api, appContext, utils) => {
           !metaData ? getVideoMetadata(localSourcePath).catch(() => null) : Promise.resolve(null),
           api.uploadAttachment([localSourcePath], threadId, threadType, {
             uploadCloud: true,
-            confirmationTimeoutMs: 60_000,
+            confirmationTimeoutMs: 180_000,
           }),
           !thumbnail && typeof api.uploadThumbnailVideo === "function"
             ? api.uploadThumbnailVideo(localSourcePath).catch(() => null)

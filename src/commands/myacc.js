@@ -11,18 +11,18 @@ import { noJxl } from "../utils/util.js";
 import { tempDir } from "../utils/io-json.js";
 
 const SETTINGS = [
-  { key: "view_birthday", name: "Hiện Ngày Sinh", values: [{ val: 0, label: "Ẩn" }, { val: 1, label: "Hiển thị tất cả" }, { val: 2, label: "Chỉ hiển thị ngày/tháng" }] },
-  { key: "show_online_status", name: "Trạng Thái Truy Cập", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "display_seen_status", name: "Hiện Trạng Thái Đã Xem", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "receive_message", name: "Nhận Tin Nhắn", values: [{ val: 1, label: "Tất Cả" }, { val: 2, label: "Chỉ Bạn Bè" }] },
-  { key: "accept_stranger_call", name: "Nhận Cuộc Gọi Từ Người Lạ", values: [{ val: 2, label: "Bạn Bè" }, { val: 3, label: "Tất Cả" }, { val: 4, label: "Bạn Bè và Người từng liên hệ" }] },
-  { key: "add_friend_via_phone", name: "Kết bạn qua Số Điện Thoại", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "view_birthday", name: "Hiện ngày sinh", values: [{ val: 0, label: "Ẩn" }, { val: 1, label: "Hiện tất cả" }, { val: 2, label: "Chỉ hiện ngày/tháng" }] },
+  { key: "show_online_status", name: "Trạng thái truy cập", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "display_seen_status", name: "Hiện trạng thái đã xem", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "receive_message", name: "Nhận tin nhắn", values: [{ val: 1, label: "Tất cả" }, { val: 2, label: "Chỉ bạn bè" }] },
+  { key: "accept_stranger_call", name: "Nhận cuộc gọi từ người lạ", values: [{ val: 2, label: "Bạn bè" }, { val: 3, label: "Tất cả" }, { val: 4, label: "Bạn bè và người từng liên hệ" }] },
+  { key: "add_friend_via_phone", name: "Kết bạn qua số điện thoại", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
   { key: "add_friend_via_qr", name: "Kết bạn qua QR", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "add_friend_via_group", name: "Kết bạn qua Nhóm Chung", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "add_friend_via_contact", name: "Kết bạn qua Danh Thiếp", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "display_on_recommend_friend", name: "Hiển thị trên danh sách bạn bè đề xuất", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "quickMessageStatus", name: "Tin Nhắn Nhanh", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
-  { key: "archivedChatStatus", name: "Chia mục Ưu tiên và Khác", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "add_friend_via_group", name: "Kết bạn qua nhóm chung", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "add_friend_via_contact", name: "Kết bạn qua danh thiếp", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "display_on_recommend_friend", name: "Hiển thị trong gợi ý kết bạn", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "quickMessageStatus", name: "Tin nhắn nhanh", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
+  { key: "archivedChatStatus", name: "Chia mục ưu tiên và khác", values: [{ val: 0, label: "Tắt" }, { val: 1, label: "Mở" }] },
 ];
 
 // Numbered lists shown to one user, so "friend accept 2" / "group join 1" / "friend unblock 3" can pick from them.
@@ -63,66 +63,63 @@ export async function myaccCommand(ctx) {
 // ---- texts ----
 
 function helpText(p) {
-  return `Quản lý tài khoản:\n\n` +
-    `1. Cập nhật Profile:\n` +
+  return `Quản lý tài khoản bot:\n\n` +
+    `1. Đổi tên và thông tin:\n` +
     `   • Đổi tên: ${p} setting [tên]\n` +
-    `   • Cập nhật đầy đủ: ${p} setting [tên] [ngày_sinh] [giới_tính]\n` +
+    `   • Đổi đủ thông tin: ${p} setting [tên] [ngày_sinh] [giới_tính]\n` +
     `   • Đổi biệt danh bạn bè: ${p} friendalias [@user hoặc userId] [biệt danh mới]\n` +
     `   • Xóa biệt danh bạn bè: ${p} friendalias remove [@user hoặc userId]\n` +
-    `2. Đổi ảnh đại diện:\n` +
-    `   • Đổi avatar mới: ${p} avatar\n` +
-    `     (Reply ảnh, hoặc gửi URL ảnh)\n` +
-    `   • Đổi ảnh bìa: ${p} cover (bia/anhbia/background)\n` +
-    `     (Reply ảnh, gửi ảnh kèm lệnh, hoặc gửi URL ảnh)\n` +
-    `   • Sử dụng lại avatar cũ: ${p} avatarOld [index]\n` +
-    `   • Danh sách avatar: ${p} avatarOld\n` +
+    `2. Đổi ảnh đại diện và ảnh bìa:\n` +
+    `   • Đổi avatar mới: ${p} avatar (reply ảnh hoặc gửi link ảnh)\n` +
+    `   • Đổi ảnh bìa: ${p} cover (reply ảnh, gửi ảnh kèm lệnh hoặc link ảnh)\n` +
+    `   • Dùng lại avatar cũ: ${p} avatarOld [index]\n` +
+    `   • Xem danh sách avatar: ${p} avatarOld\n` +
     `   • Xóa avatar: ${p} avatarOld remove [index] ...\n` +
     `3. Quản lý bạn bè:\n` +
-    `   • Gửi lời mời kết bạn: ${p} friend add (mention/reply)\n` +
-    `   • Hủy kết bạn: ${p} friend remove (mention/reply)\n` +
-    `   • Chấp nhận lời mời: ${p} friend accept (mention/reply)\n` +
-    `   • Từ chối lời mời: ${p} friend reject (mention/reply)\n` +
-    `   • Danh sách lời mời: ${p} friend list\n` +
-    `   • Hủy lời mời đã gửi: ${p} friend undo [index/mention/reply]\n` +
-    `   • Chặn bạn bè: ${p} friend block (mention/reply)\n` +
-    `   • Bỏ chặn bạn bè: ${p} friend unblock (mention/reply/all)\n` +
-    `   • Danh sách bạn bè bị chặn: ${p} friend listblock \n\n` +
-    `4. Quản lý nhóm:\n` +
-    `   • Xem danh sách group đang được mời: ${p} group list\n` +
-    `   • Xem chi tiết lời mời: ${p} group info [index/groupId]\n` +
-    `   • Tham gia group được mời: ${p} group join [index/groupId]\n` +
-    `   • Từ chối group được mời: ${p} group reject [index/groupId]\n\n` +
-    `5. Cài đặt Settings:\n` +
-    `   ${p} settings [thứ tự] [giá trị]\n` +
-    `   Ví dụ: ${p} settings 2 1\n\n` +
-    `Hoặc ${p} settings để xem danh sách cài đặt`;
+    `   • Gửi lời mời kết bạn: ${p} friend add (tag/reply)\n` +
+    `   • Hủy kết bạn: ${p} friend remove (tag/reply)\n` +
+    `   • Chấp nhận lời mời: ${p} friend accept (tag/reply)\n` +
+    `   • Từ chối lời mời: ${p} friend reject (tag/reply)\n` +
+    `   • Xem lời mời kết bạn: ${p} friend list\n` +
+    `   • Hủy lời mời đã gửi: ${p} friend undo [index/tag/reply]\n` +
+    `   • Chặn: ${p} friend block (tag/reply)\n` +
+    `   • Bỏ chặn: ${p} friend unblock (tag/reply/all)\n` +
+    `   • Xem danh sách đã chặn: ${p} friend listblock\n\n` +
+    `4. Quản lý lời mời nhóm:\n` +
+    `   • Danh sách nhóm đang được mời: ${p} group list\n` +
+    `   • Chi tiết lời mời: ${p} group info [index/groupId]\n` +
+    `   • Vào nhóm được mời: ${p} group join [index/groupId]\n` +
+    `   • Từ chối lời mời nhóm: ${p} group reject [index/groupId]\n\n` +
+    `5. Cài đặt riêng tư:\n` +
+    `   ${p} settings [thứ tự] [giá trị] (vd: ${p} settings 2 1)\n` +
+    `   Hoặc gõ ${p} settings để xem danh sách cài đặt.`;
 }
 
-const friendHelp = (p) => `Lệnh không hợp lệ!\n\nCác lệnh friend:\n` +
-  `• ${p} friend add (mention/reply)\n` +
-  `• ${p} friend remove (mention/reply)\n` +
-  `• ${p} friend accept [index/mention/reply]\n` +
-  `• ${p} friend reject [index/mention/reply]\n` +
+const friendHelp = (p) => `Lệnh chưa đúng.\n\nCác lệnh friend:\n` +
+  `• ${p} friend add (tag/reply)\n` +
+  `• ${p} friend remove (tag/reply)\n` +
+  `• ${p} friend accept [index/tag/reply]\n` +
+  `• ${p} friend reject [index/tag/reply]\n` +
   `• ${p} friend list\n` +
-  `• ${p} friend undo [index/mention/reply]\n` +
-  `• ${p} friend block (mention/reply)\n` +
-  `• ${p} friend unblock (mention/reply/all)\n` +
-  `• ${p} friend listblock `;
+  `• ${p} friend undo [index/tag/reply]\n` +
+  `• ${p} friend block (tag/reply)\n` +
+  `• ${p} friend unblock (tag/reply/all)\n` +
+  `• ${p} friend listblock`;
 
-const groupHelp = (p) => `Lệnh không hợp lệ!\n\nCác lệnh group:\n` +
+const groupHelp = (p) => `Lệnh chưa đúng.\n\nCác lệnh group:\n` +
   `• ${p} group list [trang]\n` +
   `• ${p} group info [index/groupId]\n` +
   `• ${p} group join [index/groupId]\n` +
   `• ${p} group reject [index/groupId]`;
 
-const invalidText = (p) => `Cú pháp không hợp lệ!\n\n` +
+const invalidText = (p) => `Sai cú pháp.\n\n` +
   `• Đổi tên: ${p} setting [tên]\n` +
-  `• Cập nhật Profile: ${p} setting [tên] [ngày_sinh] [giới_tính]\n` +
+  `• Đổi thông tin: ${p} setting [tên] [ngày_sinh] [giới_tính]\n` +
   `• Đổi biệt danh bạn bè: ${p} friendalias [@user hoặc userId] [biệt danh mới]\n` +
   `• Xóa biệt danh bạn bè: ${p} friendalias remove [@user hoặc userId]\n` +
-  `• Đổi ảnh đại diện: ${p} avatar (reply ảnh/gửi ảnh/URL)\n` +
+  `• Đổi avatar: ${p} avatar (reply ảnh/gửi ảnh/URL)\n` +
   `• Đổi ảnh bìa: ${p} cover (reply ảnh/gửi ảnh/URL)\n` +
-  `• Sử dụng lại avatar cũ: ${p} avatarOld [index]\n` +
+  `• Dùng lại avatar cũ: ${p} avatarOld [index]\n` +
   `• Danh sách avatar: ${p} avatarOld\n` +
   `• Xóa avatar: ${p} avatarOld remove [index/photoId1] [index/photoId2] ...\n` +
   `• Gửi lời mời kết bạn: ${p} friend add (@user/reply)\n` +
@@ -131,11 +128,11 @@ const invalidText = (p) => `Cú pháp không hợp lệ!\n\n` +
   `• Từ chối lời mời: ${p} friend reject (@user/reply)\n` +
   `• Danh sách lời mời: ${p} friend list [trang]\n` +
   `• Hủy lời mời đã gửi: ${p} friend undo [index/@user/reply]\n` +
-  `• Xem danh sách group đang được mời: ${p} group list\n` +
-  `• Xem chi tiết lời mời: ${p} group info [index/groupId]\n` +
-  `• Tham gia group được mời: ${p} group join [index/groupId]\n` +
-  `• Từ chối group được mời: ${p} group reject [index/groupId]\n` +
-  `• Cài đặt Settings: ${p} settings [thứ tự] [giá trị]\n`;
+  `• Danh sách nhóm đang được mời: ${p} group list\n` +
+  `• Chi tiết lời mời: ${p} group info [index/groupId]\n` +
+  `• Vào nhóm được mời: ${p} group join [index/groupId]\n` +
+  `• Từ chối lời mời nhóm: ${p} group reject [index/groupId]\n` +
+  `• Cài đặt riêng tư: ${p} settings [thứ tự] [giá trị]`;
 
 // ---- shared helpers ----
 
@@ -210,10 +207,10 @@ async function pickFromList(ctx, kind, arg, listCmd) {
   if (isNaN(index) || index < 1) return null;
   const cached = lists[kind].get(listKey(ctx));
   const hint = `"${listCmd}"`;
-  if (!cached) return kind === "block" ? null : (await ctx.fail(`Không tìm thấy danh sách lời mời. Vui lòng dùng ${hint} để xem danh sách trước.`), false);
-  if (Date.now() - cached.timestamp >= LIST_TTL) return (await ctx.fail(`Danh sách đã hết hạn. Vui lòng dùng ${hint} để xem lại danh sách.`), false);
+  if (!cached) return kind === "block" ? null : (await ctx.fail(`Chưa có danh sách lời mời. Dùng ${hint} để xem trước.`), false);
+  if (Date.now() - cached.timestamp >= LIST_TTL) return (await ctx.fail(`Danh sách đã hết hạn. Dùng ${hint} để tải lại.`), false);
   const item = cached.list[index - 1];
-  if (!item) return (await ctx.fail(`index không hợp lệ! Vui lòng dùng số từ 1 đến ${cached.list.length}.\n\nDùng ${hint} để xem danh sách.`), false);
+  if (!item) return (await ctx.fail(`Số thứ tự không đúng, chỉ từ 1 đến ${cached.list.length}.\n\nDùng ${hint} để xem lại danh sách.`), false);
   const uid = item.uid || item.fid || item.userId || item.id;
   if (!uid) return (await ctx.fail(`Không tìm thấy UID của người dùng ở vị trí ${index}.`), false);
   return { uid: String(uid), dName: item.name || item.displayName || item.zaloName || item.nickname || "Người dùng" };
@@ -241,11 +238,11 @@ async function inviteGroupId(ctx, arg, p, usage) {
   if (!/^\d{1,3}$/.test(arg)) return arg;
   const hint = `"${p} group list"`;
   const cached = lists.group.get(listKey(ctx));
-  if (!cached) return (await ctx.fail(`Không tìm thấy danh sách lời mời. Vui lòng dùng ${hint} để xem danh sách trước.`), null);
-  if (Date.now() - cached.timestamp >= LIST_TTL) return (await ctx.fail(`Danh sách đã hết hạn. Vui lòng dùng ${hint} để xem lại danh sách.`), null);
+  if (!cached) return (await ctx.fail(`Chưa có danh sách lời mời. Dùng ${hint} để xem trước.`), null);
+  if (Date.now() - cached.timestamp >= LIST_TTL) return (await ctx.fail(`Danh sách đã hết hạn. Dùng ${hint} để tải lại.`), null);
   const index = Number(arg) - 1;
   const invitation = cached.list[index];
-  if (!invitation) return (await ctx.fail(`index không hợp lệ! Vui lòng dùng số từ 1 đến ${cached.list.length}.\n\nDùng ${hint} để xem danh sách.`), null);
+  if (!invitation) return (await ctx.fail(`Số thứ tự không đúng, chỉ từ 1 đến ${cached.list.length}.\n\nDùng ${hint} để xem lại danh sách.`), null);
   const groupInfo = invitation.groupInfo || invitation.group || {};
   return groupInfo.groupId || groupInfo.id || (await ctx.fail(`Không tìm thấy Group ID ở vị trí ${index + 1}.`), null);
 }
@@ -302,7 +299,7 @@ async function imageUrlOf(ctx, what) {
     return first.url || first.href || (await ctx.fail(`Không thể lấy được ảnh để đổi ${what}!`), null);
   }
   return removeMention(message).match(/https?:\/\/[^\s]+/)?.[0]
-    || (await ctx.fail("Vui lòng reply vào tin nhắn có ảnh, gửi ảnh kèm lệnh, hoặc gửi URL ảnh!"), null);
+    || (await ctx.fail("Reply tin nhắn có ảnh, gửi ảnh kèm lệnh hoặc dán link ảnh."), null);
 }
 
 /** Downloads the image to a temp file and hands its path to change(filePath). */
@@ -324,7 +321,7 @@ async function changeImage(ctx, { what, label, done, change }) {
 }
 
 const avatar = (ctx) => changeImage(ctx, {
-  what: "avatar", label: "Lỗi khi đổi ảnh đại diện", done: "Đã đổi ảnh đại diện tài khoản thành công!",
+  what: "avatar", label: "Lỗi khi đổi ảnh đại diện", done: "Đã đổi ảnh đại diện.",
   change: (filePath) => ctx.api.changeAccountAvatar(filePath),
 });
 
@@ -335,7 +332,7 @@ async function cover(ctx) {
     return ctx.fail("Bot chưa hỗ trợ đổi ảnh bìa: thiếu API Zalo đổi ảnh bìa (changeAccountCover).");
   }
   return changeImage(ctx, {
-    what: "ảnh bìa", label: "Lỗi khi đổi ảnh bìa", done: "Đã đổi ảnh bìa tài khoản thành công!",
+    what: "ảnh bìa", label: "Lỗi khi đổi ảnh bìa", done: "Đã đổi ảnh bìa.",
     change: (filePath) => ctx.api.changeAccountCover(filePath),
   });
 }
@@ -635,19 +632,19 @@ async function settings(ctx, args, p) {
     text += SETTINGS.map((s, i) => {
       const value = Number(current[s.key] ?? (s.key === "archivedChatStatus" ? 0 : 1));
       return `${i + 1}. ${s.name}: ${value}\n   Giá trị:\n` +
-        s.values.map((v) => (v.val === value ? `『 ${v.val} -> ${v.label} 』\n` : `   ${v.val} -> ${v.label}\n`)).join("");
+        s.values.map((v) => (v.val === value ? `   > ${v.val}: ${v.label} (đang chọn)\n` : `   ${v.val}: ${v.label}\n`)).join("");
     }).join("\n");
     return ctx.ok(text);
   }
   if (args.length < 2) {
-    return ctx.ok(`Cú pháp: ${p} settings [thứ tự] [giá_trị]\n\nVí dụ: ${p} settings 2 1\n(Thứ tự 2 = Trạng Thái Truy Cập, giá trị 1 = Mở)`);
+    return ctx.ok(`Cú pháp: ${p} settings [thứ tự] [giá_trị]\n\nVí dụ: ${p} settings 2 1\n(Thứ tự 2 = Trạng thái truy cập, giá trị 1 = Mở)`);
   }
   const order = parseInt(args[0]), value = parseInt(args[1]);
-  if (isNaN(order) || isNaN(value)) return ctx.fail("Thứ tự và giá trị phải là số!");
-  if (order < 1 || order > SETTINGS.length) return ctx.fail(`Thứ tự phải từ 1 đến ${SETTINGS.length}!`);
+  if (isNaN(order) || isNaN(value)) return ctx.fail("Thứ tự và giá trị phải là số.");
+  if (order < 1 || order > SETTINGS.length) return ctx.fail(`Thứ tự chỉ từ 1 đến ${SETTINGS.length}.`);
   const setting = SETTINGS[order - 1];
   const valid = setting.values.map((v) => v.val);
-  if (!valid.includes(value)) return ctx.fail(`Giá trị không hợp lệ! Các giá trị hợp lệ: ${valid.join(", ")}`);
+  if (!valid.includes(value)) return ctx.fail(`Giá trị chưa đúng. Chọn một trong các số: ${valid.join(", ")}`);
   await ctx.api.updateSettings(setting.key, value);
   // Zalo has no "read settings" call here, so the last values set are kept to show in the list.
   const current = await getSetting(settingsKey(ctx.api), {});
@@ -664,32 +661,32 @@ function toYMD(dob) {
 }
 
 async function setProfile(ctx, parts) {
-  if (!parts.length) return ctx.fail("Vui lòng nhập tên hoặc đầy đủ: tên, ngày sinh (YYYY-MM-DD), giới tính (0/1/2)");
+  if (!parts.length) return ctx.fail("Nhập tên, hoặc nhập đủ: tên, ngày sinh (YYYY-MM-DD), giới tính (0/1/2).");
   const DOB = /^\d{4}-\d{2}-\d{2}$/;
   const dobAt = parts.findIndex((x) => DOB.test(x));
 
   // Name only: keep the current birthday and gender.
   if (dobAt === -1) {
     const name = parts.join(" ").trim();
-    if (!name) return ctx.fail("Vui lòng nhập tên hợp lệ!");
+    if (!name) return ctx.fail("Tên không được để trống.");
     let profile;
     try {
       profile = (await ctx.api.getProfileMe()).profile;
     } catch {
-      return ctx.fail("Không thể lấy thông tin profile hiện tại!");
+      return ctx.fail("Không lấy được thông tin tài khoản hiện tại.");
     }
     const gender = typeof profile.gender === "string" ? parseInt(profile.gender) : profile.gender;
     await ctx.api.updateProfile({ profile: { name, dob: toYMD(profile.dob || profile.sdob), gender: Number.isNaN(gender) || gender == null ? 0 : gender } });
     return ctx.ok(`Đã cập nhật tên: ${name}`);
   }
 
-  if (parts.length < 3) return ctx.fail("Vui lòng nhập đủ: tên, ngày sinh (YYYY-MM-DD), giới tính (0/1/2)");
+  if (parts.length < 3) return ctx.fail("Nhập đủ: tên, ngày sinh (YYYY-MM-DD), giới tính (0/1/2).");
   const dob = parts[dobAt];
   const nameParts = parts.slice(0, dobAt);
   const g = parseInt(parts[dobAt + 1]);
   const gender = [0, 1, 2].includes(g) ? g : null;
-  if (!nameParts.length) return ctx.fail("Không tìm thấy ngày sinh hợp lệ (YYYY-MM-DD)!");
-  if (gender === null) return ctx.fail("Vui lòng nhập giới tính: 0 = Nam, 1 = Nữ, 2 = Khác");
+  if (!nameParts.length) return ctx.fail("Ngày sinh phải có dạng YYYY-MM-DD.");
+  if (gender === null) return ctx.fail("Giới tính phải là 0 (Nam), 1 (Nữ) hoặc 2 (Khác).");
   const name = nameParts.join(" ");
   await ctx.api.updateProfile({ profile: { name, dob, gender } });
   return ctx.ok(`Đã cập nhật thông tin:\n- Tên: ${name}\n- Ngày sinh: ${dob}\n- Giới tính: ${["Nam", "Nữ", "Khác"][gender]}`);
@@ -706,11 +703,11 @@ async function changeAlias(ctx, parts, p, cmd) {
     friendId = parts[0];
     alias = parts.slice(1).join(" ").trim();
   } else {
-    return ctx.fail(`Thiếu thông tin!\n\nCách sử dụng:\n${p} ${cmd} [@user hoặc userId] [biệt danh mới]\n\nVí dụ:\n${p} ${cmd} @user Tên mới\n${p} ${cmd} 123456789 Tên mới`);
+    return ctx.fail(`Thiếu thông tin.\n\nCách dùng:\n${p} ${cmd} [@user hoặc userId] [biệt danh mới]\n\nVí dụ:\n${p} ${cmd} @user Tên mới\n${p} ${cmd} 123456789 Tên mới`);
   }
-  if (!alias) return ctx.fail(`Vui lòng nhập biệt danh mới!\n\nCách sử dụng:\n${p} ${cmd} [@user hoặc userId] [biệt danh mới]`);
+  if (!alias) return ctx.fail(`Chưa nhập biệt danh mới.\n\nCách dùng:\n${p} ${cmd} [@user hoặc userId] [biệt danh mới]`);
   await ctx.api.changeFriendAlias(alias, String(friendId));
-  return ctx.ok(`Đã đổi biệt danh thành công!`);
+  return ctx.ok("Đã đổi biệt danh.");
 }
 
 /** Remove a friend's alias: "<cmd> @user|userId". */
@@ -718,10 +715,10 @@ async function removeAlias(ctx, parts, p, cmd) {
   const mention = ctx.message.data.mentions?.[0];
   const friendId = mention ? String(mention.uid) : parts[0];
   if (!friendId) {
-    return ctx.fail(`Thiếu thông tin!\n\nCách sử dụng:\n${p} ${cmd} [@user hoặc userId]\n\nVí dụ:\n${p} ${cmd} @user\n${p} ${cmd} 123456789`);
+    return ctx.fail(`Thiếu thông tin.\n\nCách dùng:\n${p} ${cmd} [@user hoặc userId]\n\nVí dụ:\n${p} ${cmd} @user\n${p} ${cmd} 123456789`);
   }
   await ctx.api.removeFriendAlias(String(friendId));
-  return ctx.ok(`Đã xóa biệt danh thành công!`);
+  return ctx.ok("Đã xóa biệt danh.");
 }
 
 const withLabel = (fn, cmd, label) => (ctx, args, p) => attempt(ctx, label, () => fn(ctx, args, p, cmd));

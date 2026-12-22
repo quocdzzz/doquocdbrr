@@ -33,21 +33,122 @@ import {
 import { createChartCard, createMusicSearchCard, createNowPlayingCard, createTikTokSearchCard } from "../utils/music-canvas.js";
 import { createChoicePicker } from "../utils/choice-picker.js";
 
-/** Searches safe public images via Wikimedia Commons API (free, no key, reliable). */
+const BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
+
+const BLOCKED_IMAGE_HOST_RE = /(wikimedia\.org|s\.pinimg\.com|alamy\.com|shutterstock\.com|istockphoto\.com|dreamstime\.com|123rf\.com|depositphotos\.com|gettyimages\.com|magicmotion\.vn|vlxx|xvideos|pornhub|xnxx|hentaivn)/i;
+const BLOCKED_IMAGE_TEXT_RE = /(liem-lon|làm tình|sex|porn|xxx|nude|nsfw|hentai|jav\b|18\+|khỏa thân|khoa than|khiêu dâm|khieu dam)/i;
+
+function isSafeImageCandidateUrl(url, title = "") {
+  const u = String(url || "").trim();
+  if (!/^https?:\/\//i.test(u)) return false;
+  if (BLOCKED_IMAGE_HOST_RE.test(u)) return false;
+  if (/pinimg\.com\/(?:30x30|50x50|75x75|140x140)/i.test(u)) return false;
+  if (BLOCKED_IMAGE_TEXT_RE.test(u) || BLOCKED_IMAGE_TEXT_RE.test(String(title || ""))) return false;
+  return true;
+}
+
+const imageSearchCache = new Map(); // queryKey -> { urls, at }
+const IMAGE_CACHE_TTL_MS = 30 * 60_000;
+
+/** Searches real public images via DuckDuckGo Images (free, no API key, supports site:pinterest.com). */
+async function searchDuckDuckGoImages(query, limit = 25, { preferPinterest = false } = {}) {
+  const cacheKey = `ddg:${preferPinterest ? "pin:" : ""}${String(query || "").trim().toLowerCase()}`;
+  const cached = imageSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < IMAGE_CACHE_TTL_MS && cached.urls.length) {
+    return cached.urls.slice(0, limit);
+  }
+  try {
+    const pageHtml = await fetchText(
+      `https://duckduckgo.com/?q=${encodeURIComponent(query)}&iax=images&ia=images`,
+      {
+        timeoutMs: 10_000,
+        headers: { "user-agent": BROWSER_UA, "accept-language": "vi-VN,vi;q=0.9,en;q=0.8" },
+      },
+    );
+    const vqd = /vqd=([\d-]+)/.exec(pageHtml)?.[1] || /vqd['"]?\s*[:=]\s*['"]([^'"]+)['"]/.exec(pageHtml)?.[1];
+    if (!vqd) return [];
+    const data = await fetchJson(
+      `https://duckduckgo.com/i.js?l=vn-vi&o=json&q=${encodeURIComponent(query)}&vqd=${encodeURIComponent(vqd)}&f=,,,&p=1`,
+      {
+        timeoutMs: 10_000,
+        headers: { "user-agent": BROWSER_UA, referer: "https://duckduckgo.com/" },
+      },
+    );
+    const raw = (data?.results || [])
+      .filter((it) => isSafeImageCandidateUrl(it?.image, it?.title))
+      .map((it) => it.image);
+    const unique = [...new Set(raw)];
+    if (preferPinterest) {
+      unique.sort((a, b) => (/pinimg\.com/i.test(b) ? 1 : 0) - (/pinimg\.com/i.test(a) ? 1 : 0));
+    }
+    if (unique.length) imageSearchCache.set(cacheKey, { urls: unique, at: Date.now() });
+    return unique.slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+/** Searches real public images via Bing Images (free, no API key). */
+async function searchBingImages(query, limit = 20) {
+  const cacheKey = `bing:${String(query || "").trim().toLowerCase()}`;
+  const cached = imageSearchCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < IMAGE_CACHE_TTL_MS && cached.urls.length) {
+    return cached.urls.slice(0, limit);
+  }
+  try {
+    const html = await fetchText(
+      `https://www.bing.com/images/search?q=${encodeURIComponent(query)}&form=HDRSC2&adlt=strict`,
+      {
+        timeoutMs: 10_000,
+        headers: { "user-agent": BROWSER_UA, "accept-language": "vi-VN,vi;q=0.9,en;q=0.8" },
+      },
+    );
+    const murls = [...html.matchAll(/murl&quot;:&quot;(https?:\/\/[^&"]+)&quot;/g)].map((m) => decodeHtmlEntities(m[1]));
+    const thumbs = [...html.matchAll(/https:\/\/tse\d+\.mm\.bing\.net\/th\/id\/[^"'\s&\\<>]+/g)].map((m) => decodeHtmlEntities(m[0]));
+    const combined = [...new Set([...murls, ...thumbs])].filter((u) => isSafeImageCandidateUrl(u));
+    // Bing occasionally returns 1-2 unrelated ad/blog images when soft-blocked; require at least 3 results.
+    if (combined.length < 3) return [];
+    imageSearchCache.set(cacheKey, { urls: combined, at: Date.now() });
+    return combined.slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+/** Tries up to 5 candidate image URLs so a single 403 anti-hotlink host never breaks the command. */
+async function sendFirstValidRemoteImage(ctx, urls, label) {
+  const candidates = shuffleArray(urls).slice(0, 5);
+  let lastErr;
+  for (const url of candidates) {
+    try {
+      await sendRemoteImage(ctx, url, label);
+      return;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error("Không tải được ảnh nào.");
+}
+
+/** Searches safe public images via Wikimedia Commons API (last-resort fallback). */
 async function searchWikimediaImages(query, limit = 8) {
-  const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=${limit}&prop=imageinfo&iiprop=url|mime&iiurlwidth=1024&format=json`;
-  const data = await fetchJson(url, { timeoutMs: 12_000 });
-  return Object.values(data?.query?.pages || [])
-    .map((p) => p.imageinfo?.[0])
-    .filter((ii) => ii?.thumburl && /^image\/(jpeg|png|webp)$/i.test(ii.mime || ""))
-    .map((ii) => ii.thumburl);
+  try {
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(query)}&gsrlimit=${limit}&prop=imageinfo&iiprop=url|mime&iiurlwidth=1024&format=json`;
+    const data = await fetchJson(url, { timeoutMs: 10_000 });
+    return Object.values(data?.query?.pages || [])
+      .map((p) => p.imageinfo?.[0])
+      .filter((ii) => ii?.thumburl && /^image\/(jpeg|png|webp)$/i.test(ii.mime || ""))
+      .map((ii) => ii.thumburl);
+  } catch {
+    return [];
+  }
 }
 
 /** !image <từ khoá> */
 export async function imageSearchCommand(ctx) {
   const q = ctx.rest.trim();
   if (!q) return ctx.fail(`Dùng: ${ctx.prefix}image <từ khoá ảnh>`);
-  // Try Pexels if configured first, then Wikimedia Commons
+  // Try Pexels if configured first, then Bing Images, then Wikimedia Commons
   const pexelsKey = String(readConfig().pexels?.apiKey || "").trim();
   if (pexelsKey) {
     try {
@@ -59,27 +160,22 @@ export async function imageSearchCommand(ctx) {
       if (photos.length) return sendRemoteImage(ctx, pick(photos), `🖼️ Kết quả ảnh: ${q}`);
     } catch {}
   }
-  const imgs = await searchWikimediaImages(q, 10);
+  let imgs = await searchDuckDuckGoImages(q, 25);
+  if (!imgs.length) imgs = await searchBingImages(q, 20);
+  if (!imgs.length) imgs = await searchWikimediaImages(q, 10);
   if (!imgs.length) return ctx.fail(`Không tìm thấy ảnh cho "${q}".`);
-  await sendRemoteImage(ctx, pick(imgs), `🖼️ Kết quả ảnh: ${q}`);
+  await sendFirstValidRemoteImage(ctx, imgs, `🖼️ Kết quả ảnh: ${q}`);
 }
 
 /** !pinterest <từ khoá> */
 export async function pinterestCommand(ctx) {
   const q = ctx.rest.trim();
   if (!q) return ctx.fail(`Dùng: ${ctx.prefix}pinterest <từ khoá>`);
-  // Try Pinterest RSS / public search scrape, fallback to Wikimedia/Pexels
-  try {
-    const html = await fetchText(`https://www.pinterest.com/search/pins/?q=${encodeURIComponent(q)}`, { timeoutMs: 10_000 });
-    const urls = [...new Set([...html.matchAll(/https:\/\/i\.pinimg\.com\/(?:736x|564x|originals)\/[a-zA-Z0-9/_-]+\.(?:jpg|png|webp)/g)].map((m) => m[0]))];
-    if (urls.length) {
-      await sendRemoteImage(ctx, pick(urls), `📌 Pinterest: ${q}`);
-      return;
-    }
-  } catch {}
-  const imgs = await searchWikimediaImages(q, 10);
+  let imgs = await searchDuckDuckGoImages(`site:pinterest.com ${q}`, 50, { preferPinterest: true });
+  if (!imgs.length) imgs = await searchDuckDuckGoImages(`${q} pinterest aesthetic`, 50, { preferPinterest: true });
+  if (!imgs.length) imgs = await searchBingImages(`site:pinterest.com ${q}`, 20);
   if (!imgs.length) return ctx.fail(`Không tìm thấy ảnh Pinterest cho "${q}".`);
-  await sendRemoteImage(ctx, pick(imgs), `📌 Ảnh tham khảo: ${q}`);
+  await sendFirstValidRemoteImage(ctx, imgs, `📌 Pinterest: ${q}`);
 }
 
 /** !pexelsimage <từ khoá> */
@@ -97,80 +193,203 @@ export async function pexelsImageCommand(ctx) {
       return sendRemoteImage(ctx, p.src?.large || p.src?.original, `📸 Pexels: ${q}\nTác giả: ${p.photographer || "Pexels"}`);
     }
   }
-  const imgs = await searchWikimediaImages(q, 10);
+  let imgs = await searchDuckDuckGoImages(`${q} high quality photography`, 25);
+  if (!imgs.length) imgs = await searchBingImages(`${q} high quality photography`, 20);
   if (!imgs.length) return ctx.fail(`Không tìm thấy ảnh cho "${q}". (Có thể thêm pexels.apiKey vào config.json để tìm ảnh Pexels chuẩn.)`);
-  await sendRemoteImage(ctx, pick(imgs), `📸 Ảnh chất lượng cao: ${q}`);
+  await sendFirstValidRemoteImage(ctx, imgs, `📸 Ảnh chất lượng cao: ${q}`);
 }
 
-/** Sends a safe SFW photo from local assets/local/<cat>, URL list, or safe public source. */
+const SFW_PHOTO_QUERIES = {
+  girl: [
+    "site:pinterest.com gái xinh việt nam",
+    "site:pinterest.com ảnh gái xinh dễ thương",
+    "site:pinterest.com gái xinh áo dài",
+    "site:pinterest.com ulzzang girl",
+  ],
+  boy: [
+    "site:pinterest.com trai đẹp việt nam",
+    "site:pinterest.com trai đẹp hàn quốc",
+    "site:pinterest.com ulzzang boy",
+    "site:pinterest.com nam thần châu á",
+    "site:pinterest.com ảnh trai đẹp",
+  ],
+  cosplay: [
+    "site:pinterest.com cosplay anime girl",
+    "site:pinterest.com cosplay genshin impact",
+    "site:pinterest.com cosplay việt nam",
+  ],
+  anime: [
+    "site:pinterest.com anime girl aesthetic",
+    "site:pinterest.com anime illustration 4k",
+    "site:pinterest.com anime art",
+  ],
+};
+
+const GITHUB_IMAGE_LISTS = {
+  girl: [
+    "https://raw.githubusercontent.com/Profile-VP/data/main/gai.json",
+  ],
+  cosplay: [
+    "https://raw.githubusercontent.com/Kotzyy/Database/main/cosplay.json",
+  ],
+  anime: [
+    "https://raw.githubusercontent.com/Kotzyy/Database/main/nekonime.json",
+    "https://raw.githubusercontent.com/Kotzyy/Database/main/waifu.json",
+  ],
+};
+
+/** Fetches curated SFW image URL lists from public GitHub raw JSON repositories (cached 30m). */
+async function fetchGitHubImageList(jsonUrls = []) {
+  const all = [];
+  for (const url of jsonUrls) {
+    const cacheKey = `gh_json:${url}`;
+    const cached = imageSearchCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < IMAGE_CACHE_TTL_MS && cached.urls.length) {
+      all.push(...cached.urls);
+      continue;
+    }
+    try {
+      const data = await fetchJson(url, { timeoutMs: 10_000 });
+      const rawArr = Array.isArray(data) ? data : (data?.data || data?.url || Object.values(data || {}).flat());
+      const imgs = [...new Set(
+        (Array.isArray(rawArr) ? rawArr : [])
+          .map((x) => (typeof x === "string" ? x : (x?.url || x?.image || "")))
+          .filter((u) => isSafeImageCandidateUrl(u)),
+      )];
+      if (imgs.length) {
+        imageSearchCache.set(cacheKey, { urls: imgs, at: Date.now() });
+        all.push(...imgs);
+      }
+    } catch {}
+  }
+  return [...new Set(all)];
+}
+
+/** Sends a safe SFW photo from Pinterest (via DDG), GitHub raw JSONs, nekos.best, URL list, or local assets. */
 export async function sfwPhotoCommand(ctx, category, label, fallbackQuery) {
+  if (category === "anime") {
+    // nekos.best requires a non-browser app User-Agent (returns 403 on mobile Chrome UA)
+    if (Math.random() < 0.4) {
+      for (const api of ["https://nekos.best/api/v2/neko", "https://nekos.best/api/v2/waifu"]) {
+        try {
+          const data = await fetchJson(api, {
+            timeoutMs: 10_000,
+            headers: { "user-agent": "bot9-zalo/1.0" },
+          });
+          const u = data?.results?.[0]?.url;
+          if (u) return await sendRemoteImage(ctx, u, label);
+        } catch {}
+      }
+    }
+  }
+
+  // Prefer live Pinterest results (via DuckDuckGo site:pinterest.com) and curated GitHub JSON lists
+  const queries = SFW_PHOTO_QUERIES[category] || [fallbackQuery];
+  const ghLists = GITHUB_IMAGE_LISTS[category];
+  const usePinterestFirst = !ghLists?.length || Math.random() < 0.65;
+
+  if (usePinterestFirst) {
+    const pinImgs = await searchDuckDuckGoImages(pick(queries), 50, { preferPinterest: true });
+    if (pinImgs.length) {
+      try {
+        await sendFirstValidRemoteImage(ctx, pinImgs, label);
+        return;
+      } catch {}
+    }
+  }
+
+  if (ghLists?.length) {
+    const ghImgs = await fetchGitHubImageList(ghLists);
+    if (ghImgs.length) {
+      try {
+        await sendFirstValidRemoteImage(ctx, ghImgs, label);
+        return;
+      } catch {}
+    }
+  }
+
+  if (!usePinterestFirst) {
+    const pinImgs = await searchDuckDuckGoImages(pick(queries), 50, { preferPinterest: true });
+    if (pinImgs.length) {
+      try {
+        await sendFirstValidRemoteImage(ctx, pinImgs, label);
+        return;
+      } catch {}
+    }
+  }
+
+  const urlList = (await readLocalUrlList(category)).filter((u) => isSafeImageCandidateUrl(u));
+  if (urlList.length) {
+    try {
+      await sendFirstValidRemoteImage(ctx, urlList, label);
+      return;
+    } catch {}
+  }
+
+  const bingImgs = await searchBingImages(fallbackQuery, 20);
+  if (bingImgs.length) {
+    try {
+      await sendFirstValidRemoteImage(ctx, bingImgs, label);
+      return;
+    } catch {}
+  }
+
   const localFiles = await listLocalFiles(category);
   if (localFiles.length) {
     await sendMessageImageNotQuote(ctx.api, { message: label }, ctx.message.threadId, pick(localFiles), 0, true, false, ctx.message.type);
     return;
   }
-  const urlList = await readLocalUrlList(category);
-  if (urlList.length) {
-    await sendRemoteImage(ctx, pick(urlList), label);
-    return;
-  }
-  if (category === "anime") {
-    try {
-      const data = await fetchJson("https://api.waifu.pics/sfw/waifu", { timeoutMs: 10_000 });
-      if (data?.url) return sendRemoteImage(ctx, data.url, label);
-    } catch {}
-    try {
-      const data = await fetchJson("https://nekos.best/api/v2/neko", { timeoutMs: 10_000 });
-      const u = data?.results?.[0]?.url;
-      if (u) return sendRemoteImage(ctx, u, label);
-    } catch {}
-  }
-  const imgs = await searchWikimediaImages(fallbackQuery, 12);
-  if (!imgs.length) return ctx.fail(`Kho "${category}" đang trống. Admin có thể thêm bằng: ${ctx.prefix}uplocal ${category} (reply ảnh)`);
-  await sendRemoteImage(ctx, pick(imgs), label);
+
+  return ctx.fail(`Kho "${category}" đang trống. Admin có thể thêm bằng: ${ctx.prefix}uplocal ${category} (reply ảnh)`);
 }
 
 const TIKTOK_CATEGORY_KEYWORDS = {
   vdgirl: [
+    "gái xinh",
+    "gái đẹp",
     "gái xinh việt nam",
-    "gái xinh tiktok việt nam",
-    "gái xinh áo dài việt nam",
-    "visual gái xinh việt nam",
-    "gái xinh nhảy trend việt nam",
-    "gái xinh học sinh việt nam",
-    "gái xinh dễ thương việt nam",
+    "hot girl tiktok việt nam",
+    "gái xinh nhảy trend",
+    "gái xinh áo dài",
+    "visual gái xinh",
+    "gái xinh dễ thương",
   ],
   vdgai: [
-    "gái xinh việt nam",
-    "gái xinh cực phẩm việt nam",
-    "gái xinh tiktok việt nam",
-    "gái xinh cười đẹp việt nam",
-    "gái xinh áo dài học sinh việt nam",
+    "gái xinh",
+    "gái đẹp",
+    "gái xinh cực phẩm",
     "hot girl tiktok việt nam",
+    "gái xinh cười đẹp",
+    "gái xinh nhảy trend",
+    "nữ sinh xinh việt nam",
   ],
   vdboy: [
+    "trai đẹp",
     "trai đẹp việt nam",
-    "trai đẹp tiktok việt nam",
-    "boy phố trai đẹp việt nam",
-    "nam thần việt nam",
-    "trai đẹp edit visual việt nam",
-    "trai đẹp học sinh việt nam",
-    "trai đẹp sơ mi trắng việt nam",
+    "trai đẹp tiktok",
+    "boy phố",
+    "nam thần tiktok",
+    "hot boy tiktok",
+    "trai đẹp edit",
+    "trai đẹp sơ mi trắng",
+    "trai đẹp ngầu",
   ],
   vdcos: [
+    "cosplay",
     "cosplay việt nam",
-    "cosplay anime việt nam",
+    "cosplay anime",
+    "cosplay genshin",
+    "cosplay biến hình",
     "fes cosplay việt nam",
-    "cosplay genshin việt nam",
-    "cosplay lễ hội fes việt nam",
-    "cosplay biến hình việt nam",
   ],
   vdanime: [
-    "anime edit việt sub",
-    "anime amv edit việt nam",
-    "one piece edit việt nam",
+    "anime edit",
+    "anime amv",
+    "anime ngầu",
+    "one piece edit",
     "thanh gươm diệt quỷ edit",
-    "jujutsu kaisen edit việt nam",
+    "jujutsu kaisen edit",
+    "naruto edit",
     "anime chill việt sub",
   ],
   vdchill: [
@@ -293,15 +512,58 @@ function parseBingDurationSec(text) {
   return total || 15;
 }
 
-/** Direct 1-step TikTok search via tikwm feed/search API (returns MP4 playUrl + cover + size in a single HTTP request!). */
+/** Direct 1-step TikTok search via RapidAPI tiktok-scraper7 (if configured) or tikwm feed/search API. */
 async function searchTikTokDirectVideos(keyword) {
-  if (Date.now() < tikwmSearchBlockedUntil) return [];
   const kw = ensureVietnamKeyword(keyword);
+  const tkCfg = readConfig()?.tiktok || {};
+  const normalizeList = (list) => {
+    const videos = [];
+    const urls = [];
+    const now = Date.now();
+    for (const item of list) {
+      const v = normalizeTikwmItem(item);
+      if (!v) continue;
+      if (v.durationSec > 55) continue;
+      if (v.sizeBytes && v.sizeBytes > 8 * 1024 * 1024) continue;
+      resolvedVideoCache.set(v.url, { video: v, at: now });
+      videos.push(v);
+      urls.push(v.url);
+    }
+    if (videos.length) {
+      keywordCardCache.set(kw.toLowerCase(), { cards: videos, at: now });
+      keywordUrlCache.set(kw.toLowerCase(), { urls, at: now });
+    }
+    return videos;
+  };
+
+  if (tkCfg.rapidApiKey) {
+    try {
+      const host = tkCfg.rapidApiHost || "tiktok-scraper7.p.rapidapi.com";
+      const res = await fetchJson(
+        `https://${host}/feed/search?keywords=${encodeURIComponent(kw)}&count=20&region=VN`,
+        {
+          timeoutMs: 20_000,
+          headers: {
+            "x-rapidapi-key": tkCfg.rapidApiKey,
+            "x-rapidapi-host": host,
+          },
+        },
+      );
+      const list = res?.data?.videos || res?.data || [];
+      if (Array.isArray(list) && list.length) {
+        const videos = normalizeList(list);
+        if (videos.length) return videos;
+      }
+    } catch {}
+  }
+
+  if (Date.now() < tikwmSearchBlockedUntil) return [];
   try {
     const res = await fetchJson("https://www.tikwm.com/api/feed/search", {
       method: "POST",
-      timeoutMs: 5_000,
+      timeoutMs: 6_000,
       headers: {
+        referer: "https://www.tikwm.com/",
         "content-type": "application/x-www-form-urlencoded",
         "accept-language": "vi-VN,vi;q=0.9",
       },
@@ -315,22 +577,7 @@ async function searchTikTokDirectVideos(keyword) {
     });
     const list = res?.data?.videos;
     if (!Array.isArray(list) || !list.length) return [];
-    const videos = [];
-    const urls = [];
-    const now = Date.now();
-    for (const item of list) {
-      const v = normalizeTikwmItem(item);
-      if (!v) continue;
-      if (v.durationSec > 55) continue;
-      if (v.sizeBytes && v.sizeBytes > 8 * 1024 * 1024) continue;
-      resolvedVideoCache.set(v.url, { video: v, at: now });
-      videos.push(v);
-      urls.push(v.url);
-    }
-    if (urls.length) {
-      keywordUrlCache.set(kw.toLowerCase(), { urls, at: now });
-    }
-    return videos;
+    return normalizeList(list);
   } catch {
     tikwmSearchBlockedUntil = Date.now() + 10 * 60_000;
     return [];
@@ -457,15 +704,16 @@ export async function resolveTikTokVideo(videoUrl) {
   }
 
   const tryTikwm = async () => {
+    const tikwmHeaders = { referer: "https://www.tikwm.com/", "accept-language": "vi-VN,vi;q=0.9" };
     for (const attempt of [
-      () => fetchJson(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`, { timeoutMs: 8_000 }),
+      () => fetchJson(`https://www.tikwm.com/api/?url=${encodeURIComponent(cleanUrl)}`, { timeoutMs: 8_000, headers: tikwmHeaders }),
       () =>
         fetchJson("https://www.tikwm.com/api/", {
           method: "POST",
           timeoutMs: 8_000,
           headers: {
+            ...tikwmHeaders,
             "content-type": "application/x-www-form-urlencoded",
-            "accept-language": "vi-VN,vi;q=0.9",
           },
           body: new URLSearchParams({ url: cleanUrl, web: "0", hd: "0" }).toString(),
         }),
@@ -530,7 +778,7 @@ async function preUploadTikTokToZaloHost(api, video) {
 }
 
 /** Searches TikTok in Vietnam by keyword and resolves a fast, lightweight playable video. */
-async function searchAndResolveTikTokVideo(keyword, threadId, api = null) {
+export async function searchAndResolveTikTokVideo(keyword, threadId, api = null) {
   const urls = await searchTikTokVideoUrls(keyword);
   if (!urls.length) return null;
 
@@ -592,7 +840,7 @@ async function searchAndResolveTikTokVideo(keyword, threadId, api = null) {
 }
 
 /** Downloads MP4 + Cover JPEG in parallel (or hits pre-uploaded Zalo Host cache in 0ms!), uploads to Zalo Host, and sends via api.sendVideo. */
-async function sendTikTokVideoToZalo(ctx, video, caption) {
+export async function sendTikTokVideoToZalo(ctx, video, caption) {
   const durationMs = Math.max(1000, Number(video.durationSec || 12) * 1000);
   await sendRemoteVideoViaZalo(ctx, video.playUrl, {
     caption,
@@ -640,9 +888,25 @@ setTimeout(() => {
   setInterval(() => runBackgroundVideoPreWarmer().catch(() => {}), 12 * 60_000).unref?.();
 }, 3500).unref?.();
 
-/** Sends a safe SFW short video by checking local/url list or searching TikTok, downloading and uploading to Zalo host. */
+/** Searches TikTok directly by random related keyword (or custom query) and picks a random video to send. */
 export async function sfwVideoCommand(ctx, category, label, searchKeyword) {
   const customQuery = String(ctx.rest || "").trim();
+  const pool = TIKTOK_CATEGORY_KEYWORDS[category] || [searchKeyword];
+  const baseKeyword = pick(pool);
+  const activeKeyword = customQuery ? `${searchKeyword || baseKeyword} ${customQuery}`.trim() : baseKeyword;
+  const fallbacks = shuffleArray(pool.filter((k) => k !== activeKeyword)).slice(0, 3);
+
+  for (const kw of [activeKeyword, ...fallbacks]) {
+    try {
+      const video = await searchAndResolveTikTokVideo(kw, ctx.message?.threadId, ctx.api);
+      if (video) {
+        await sendTikTokVideoToZalo(ctx, video, label);
+        return;
+      }
+    } catch {}
+  }
+
+  // Fallback to local files/urls only if TikTok search failed
   if (!customQuery) {
     const localFiles = (await listLocalFiles(category)).filter((f) => /\.(?:mp4|mov|webm)$/i.test(f));
     if (localFiles.length) {
@@ -665,28 +929,7 @@ export async function sfwVideoCommand(ctx, category, label, searchKeyword) {
     }
   }
 
-  const pool = TIKTOK_CATEGORY_KEYWORDS[category] || [searchKeyword];
-  const baseKeyword = pick(pool);
-  const activeKeyword = customQuery ? `${searchKeyword || baseKeyword} ${customQuery}`.trim() : baseKeyword;
-  const fallbacks = shuffleArray(pool.filter((k) => k !== activeKeyword)).slice(0, 3);
-
-  for (const kw of [activeKeyword, ...fallbacks]) {
-    try {
-      const video = await searchAndResolveTikTokVideo(kw, ctx.message?.threadId, ctx.api);
-      if (video) {
-        const captionLines = [
-          `${label} • TikTok`,
-          `🔍 Từ khoá: ${kw}`,
-          ...(video.title ? [`📝 ${video.title.slice(0, 140)}`] : []),
-          ...(video.authorName ? [`👤 ${video.authorName}${video.likes ? ` | ❤️ ${video.likes.toLocaleString("vi-VN")}` : ""}`] : []),
-        ];
-        await sendTikTokVideoToZalo(ctx, video, captionLines.join("\n"));
-        return;
-      }
-    } catch {}
-  }
-
-  return ctx.fail(`Không tìm được video TikTok phù hợp cho "${activeKeyword}" lúc này. Vui lòng thử lại sau giây lát!`);
+  return ctx.fail(`Chưa tìm thấy video TikTok phù hợp cho "${activeKeyword}" lúc này, thử lại sau nhé.`);
 }
 
 /** !facebookprofile <link hoặc username> */
@@ -716,10 +959,16 @@ export async function facebookProfileCommand(ctx) {
 export async function infoTikTokCommand(ctx) {
   const user = ctx.rest.trim().replace(/^@/, "").replace(/^https?:\/\/(?:www\.)?tiktok\.com\/@/i, "").split(/[/?]/)[0];
   if (!user) return ctx.fail(`Dùng: ${ctx.prefix}i4tiktok <username TikTok>`);
-  const res = await fetchJson(`https://www.tikwm.com/api/user/info?unique_id=${encodeURIComponent(user)}`, { timeoutMs: 12_000 });
+  let res = null;
+  try {
+    res = await fetchJson(`https://www.tikwm.com/api/user/info?unique_id=${encodeURIComponent(user)}`, {
+      timeoutMs: 10_000,
+      headers: { referer: "https://www.tikwm.com/" },
+    });
+  } catch {}
   const u = res?.data?.user;
   const s = res?.data?.stats;
-  if (!u) return ctx.fail(`Không tìm thấy tài khoản TikTok "@${user}".`);
+  if (!u) return ctx.fail(`Không lấy được thông tin TikTok "@${user}" (API tikwm đang bị giới hạn/Cloudflare).`);
   const lines = [
     `🎵 THÔNG TIN TIKTOK: @${u.uniqueId}`,
     `• Tên: ${u.nickname}${u.verified ? " ✅" : ""}`,
@@ -741,7 +990,73 @@ export async function infoTikTokCommand(ctx) {
 }
 
 const musicPicker = createChoicePicker();
-const tiktokPicker = createChoicePicker();
+const tiktokPicker = createChoicePicker({ allowMulti: true });
+
+function extractTikTokUsername(input) {
+  const raw = String(input || "").trim();
+  const profileUrl = /^https?:\/\/(?:www\.|m\.)?tiktok\.com\/@([\w.-]+)\/?(?:\?.*)?$/i.exec(raw);
+  if (profileUrl) return { username: profileUrl[1], strict: true };
+  if (/^@[\w.-]{2,40}$/.test(raw)) return { username: raw.slice(1), strict: true };
+  if (/^[\w.-]{2,40}$/.test(raw) && /[_.\d]/.test(raw) && !/^https?:/i.test(raw)) {
+    return { username: raw, strict: false };
+  }
+  return null;
+}
+
+/** Fetches up to `limit` videos of a TikTok user via configured API key (RapidAPI / EnsembleData) or TikWM fallback. */
+export async function fetchTikTokUserVideos(username, limit = 20) {
+  const user = String(username || "").replace(/^@/, "").trim();
+  if (!user) return [];
+  const tkCfg = readConfig()?.tiktok || {};
+
+  if (tkCfg.rapidApiKey) {
+    const host = tkCfg.rapidApiHost || "tiktok-scraper7.p.rapidapi.com";
+    const data = await fetchJson(
+      `https://${host}/user/posts?unique_id=${encodeURIComponent(user)}&count=${limit}`,
+      {
+        timeoutMs: 25_000,
+        headers: {
+          "x-rapidapi-key": tkCfg.rapidApiKey,
+          "x-rapidapi-host": host,
+        },
+      },
+    );
+    const rawList = data?.data?.videos || data?.data || [];
+    return (Array.isArray(rawList) ? rawList : []).map((v) => normalizeTikwmItem(v)).filter((v) => v && (v.playUrl || v.url)).slice(0, limit);
+  }
+
+  if (tkCfg.ensembleToken) {
+    const data = await fetchJson(
+      `https://ensembledata.com/apis/tt/user/posts?username=${encodeURIComponent(user)}&depth=1&token=${encodeURIComponent(tkCfg.ensembleToken)}`,
+      { timeoutMs: 18_000 },
+    );
+    const rawList = data?.data || [];
+    return (Array.isArray(rawList) ? rawList : []).slice(0, limit).map((v) => ({
+      id: String(v.aweme_id || ""),
+      url: `https://www.tiktok.com/@${user}/video/${v.aweme_id || ""}`,
+      playUrl: v.video?.play_addr?.url_list?.[0] || "",
+      cover: v.video?.cover?.url_list?.[0] || null,
+      durationSec: Math.max(1, Math.round((v.video?.duration || 15000) / 1000)),
+      title: String(v.desc || "Video TikTok"),
+      authorName: v.author?.nickname || user,
+      authorId: user,
+      likes: Number(v.statistics?.digg_count || 0),
+    })).filter((v) => v.playUrl || v.id);
+  }
+
+  try {
+    const res = await fetchJson(
+      `https://www.tikwm.com/api/user/posts?unique_id=${encodeURIComponent(user)}&count=${limit}`,
+      { timeoutMs: 12_000, headers: { referer: "https://www.tikwm.com/" } },
+    );
+    const list = res?.data?.videos || [];
+    if (Array.isArray(list) && list.length) {
+      return list.map((v) => normalizeTikwmItem(v)).filter((v) => v && (v.playUrl || v.url)).slice(0, limit);
+    }
+  } catch {}
+
+  throw new Error("Chưa cấu hình API key lấy video theo tài khoản TikTok (tiktok.rapidApiKey hoặc tiktok.ensembleToken trong config.json).");
+}
 
 /** Searches TikTok by keyword and returns up to `limit` video candidates (10 by default) for user selection. */
 async function searchTikTokCandidateVideos(keyword, limit = 10) {
@@ -764,39 +1079,87 @@ export function isPickingTikTok(api, message, raw) {
   return tiktokPicker.isPicking(api, message, raw);
 }
 
-/** Handles number selection (1..10) after a ^tiktok search and deletes the search-result message. */
+/** Handles single or multi-number selection (e.g. "1" or "1 3 2 5") after a ^tiktok list and sends videos in order. */
 export async function handleTikTokChoice(ctx, raw) {
   const choice = await tiktokPicker.consume(ctx, raw);
   if (!choice) return false;
-  const { item: picked, entry } = choice;
-  const video = picked.playUrl ? picked : await resolveTikTokVideo(picked.url);
-  if (!video?.playUrl) {
-    await ctx.fail("Không tải được video TikTok này, vui lòng chọn số khác hoặc tìm lại!");
-    return true;
+  const pickedList = choice.items?.length ? choice.items : [choice.item];
+  let sentCount = 0;
+  for (const picked of pickedList) {
+    const video = picked.playUrl ? picked : await resolveTikTokVideo(picked.url);
+    if (!video?.playUrl) continue;
+    const title = video.title || picked.title || "";
+    const authorName = video.authorName || picked.authorName || "";
+    const caption = [
+      `🎵 TikTok: ${choice.entry.keyword}`,
+      ...(title ? [`📝 ${title.slice(0, 140)}`] : []),
+      ...(authorName ? [`👤 ${authorName}${video.likes ? ` | ❤️ ${video.likes.toLocaleString("vi-VN")}` : ""}`] : []),
+    ].join("\n");
+    await sendTikTokVideoToZalo(ctx, video, caption);
+    sentCount++;
   }
-  const title = video.title || picked.title || "";
-  const authorName = video.authorName || picked.authorName || "";
-  const caption = [
-    `🎵 TikTok: ${entry.keyword}`,
-    ...(title ? [`📝 ${title.slice(0, 140)}`] : []),
-    ...(authorName ? [`👤 ${authorName}${video.likes ? ` | ❤️ ${video.likes.toLocaleString("vi-VN")}` : ""}`] : []),
-  ].join("\n");
-  await sendTikTokVideoToZalo(ctx, video, caption);
+  if (!sentCount) {
+    await ctx.fail("Không tải được video TikTok đã chọn, hãy thử lại.");
+  }
   return true;
 }
 
-/** !tiktok <link video | từ khoá tìm kiếm | số chọn | -p từ khoá> */
+/** !tiktok <username | link profile | link video | từ khoá | số chọn | -p từ khoá> */
 export async function tiktokCommand(ctx) {
   const input = ctx.rest.trim();
   if (!input) {
     return ctx.fail(
-      `Dùng: ${ctx.prefix}tiktok <link video TikTok | từ khoá tìm kiếm>\n` +
-      `• Ví dụ: ${ctx.prefix}tiktok nhạc chill\n` +
+      `Dùng: ${ctx.prefix}tiktok <username | link TikTok | từ khoá>\n` +
+      `• Xem 20 video của tài khoản: ${ctx.prefix}tiktok _iam.vuong_\n` +
+      `• Tìm theo từ khoá: ${ctx.prefix}tiktok nhạc chill\n` +
       `• Gửi nhanh video đầu tiên: ${ctx.prefix}tiktok -p nhạc chill`,
     );
   }
-  if (/^(?:10|[1-9])$/.test(input) && isPickingTikTok(ctx.api, ctx.message, input)) {
+  if (/^[\d\s,]+$/.test(input) && isPickingTikTok(ctx.api, ctx.message, input)) {
     return handleTikTokChoice(ctx, input);
+  }
+  const profileMatch = extractTikTokUsername(input);
+  if (profileMatch) {
+    const profileUser = profileMatch.username;
+    let videos = [];
+    try {
+      videos = await fetchTikTokUserVideos(profileUser, 20);
+    } catch (error) {
+      if (profileMatch.strict) return ctx.fail(error.message);
+    }
+    if (!videos.length && !profileMatch.strict) {
+      // Fallback to keyword search if this non-@ single token wasn't a valid TikTok user
+    } else {
+      if (!videos.length) return ctx.fail(`Không tìm thấy video nào của tài khoản @${profileUser}.`);
+      let imgPath = null;
+      let sentResult = null;
+      try {
+        imgPath = await createTikTokSearchCard({
+          query: `@${profileUser}`,
+          videos,
+          prefix: ctx.prefix,
+          heading: "TIKTOK USER VIDEOS",
+        });
+        sentResult = await sendMessageImageNotQuote(
+          ctx.api,
+          { message: `🎵 ${videos.length} video của @${profileUser}\n👉 Nhắn số để tải (vd: 1 hoặc 1 3 2 5 để gửi theo thứ tự)!` },
+          ctx.message.threadId,
+          imgPath,
+          180_000,
+          true,
+          false,
+          ctx.message.type,
+        );
+      } catch (error) {
+        console.error("[tiktok] Không tạo được ảnh danh sách user:", error.message);
+        const lines = videos.map((v, i) => `${i + 1}. ${(v.title || "Video TikTok").slice(0, 60)}`);
+        sentResult = await ctx.ok(`🎵 ${videos.length} video của @${profileUser}\n\n${lines.join("\n")}\n\n👉 Nhắn số (vd: 1 3 2 5) để tải theo thứ tự.`);
+      } finally {
+        await deleteFile(imgPath);
+      }
+      tiktokPicker.set(ctx.api, ctx.message, videos, { keyword: `@${profileUser}`, sentResult });
+      return;
+    }
   }
   if (/^https?:\/\/.*tiktok\.com/i.test(input)) {
     const video = await resolveTikTokVideo(input);
@@ -885,7 +1248,10 @@ export async function youtubeCommand(ctx) {
     }
     return ctx.ok(caption);
   }
-  const html = await fetchText(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, { timeoutMs: 12_000 });
+  const html = await fetchText(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, {
+    timeoutMs: 12_000,
+    headers: { "user-agent": BROWSER_UA, "accept-language": "vi-VN,vi;q=0.9,en;q=0.8" },
+  });
   const match = /var ytInitialData = (\{[\s\S]*?\});<\/script>/.exec(html);
   const results = [];
   if (match) {
@@ -1077,6 +1443,12 @@ export async function soundcloudCommand(ctx) {
     return sendSoundCloudTrack(ctx, tracks[0], "SOUNDCLOUD");
   }
 
+  const lines = tracks.map((t, i) => `${i + 1}. ${t.title || "Không rõ"}${t.artist ? ` - ${t.artist}` : ""}`);
+  const textFallback =
+    `☁️ KẾT QUẢ SOUNDCLOUD (${tracks.length} bài): "${keyword}"\n\n` +
+    `${lines.join("\n")}\n\n` +
+    `👉 Nhắn số (1-${tracks.length}) để phát nguyên bài (hết hạn sau 3 phút).`;
+
   let imgPath = null;
   let sentResult = null;
   try {
@@ -1205,7 +1577,7 @@ export async function mangaCommand(ctx) {
   if (!q) return ctx.fail(`Dùng: ${ctx.prefix}truyentranh <tên truyện tranh / manga>`);
   const data = await fetchJson(
     `https://api.mangadex.org/manga?title=${encodeURIComponent(q)}&limit=5&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive`,
-    { timeoutMs: 12_000 },
+    { timeoutMs: 12_000, headers: { "user-agent": "bot9-zalo/1.0" } },
   );
   const items = data?.data || [];
   if (!items.length) return ctx.fail(`Không tìm thấy truyện tranh "${q}".`);

@@ -2,12 +2,13 @@ import { Zalo, MessageType } from "../api-zalo/index.js";
 import { listRentBots, getRentBot, updateRentBot } from "../database/rent.js";
 import { sendMessageResultRequest } from "../chat-style/chat-style.js";
 import { handleGroupEvent } from "./group-events.js";
+import { getGroupSettings } from "./group-settings.js";
 import { rememberMessage, handleAngryReaction } from "./angry-delete.js";
 import { handleGameRoomReaction } from "./game-rooms.js";
 import { getSetting } from "../database/db.js";
 import { logMessageToFile } from "../utils/io-json.js";
 import { track, isStopping, shutdown } from "./shutdown.js";
-import { registerApiManager, refreshCachedAdminIds } from "../manager-bot/runtime.js";
+import { getAllApiManagers, registerApiManager, refreshCachedAdminIds } from "../manager-bot/runtime.js";
 import { activeBotChildren, initializeBotChildrenMaintenance } from "../manager-bot/index.js";
 
 let commandsPromise = null;
@@ -22,15 +23,30 @@ const starting = new Set();
 const RECONNECT_MS = 30_000;
 
 export const getMainApi = () => mainApi;
-export const allApis = () => [mainApi, ...rentApis.values()].filter(Boolean);
+export const allApis = () => {
+  const seen = new Set();
+  const list = [];
+  for (const api of [mainApi, ...rentApis.values(), ...getAllApiManagers().map((m) => m?.apiZalo)]) {
+    if (!api) continue;
+    const id = typeof api.getBotId === "function" ? String(api.getBotId() || "") : "";
+    if (id && seen.has(id)) continue;
+    if (id) seen.add(id);
+    list.push(api);
+  }
+  return list;
+};
 export const isRentRunning = (ownerId) => rentApis.has(String(ownerId));
 
 const groupNames = new Map(); // groupId -> name, so the console shows names without asking Zalo every message
 
-/** Prints every incoming message to the console (cmd window): time, chat, sender, text. */
-async function printMessage(api, label, message) {
+/** Prints every incoming message to the console (cmd window): time, chat, sender, text (for groups, only when bot on). */
+export async function printMessage(api, label, message) {
   const isGroup = message.type === MessageType.GroupMessage;
   const id = String(message.threadId);
+  if (isGroup) {
+    const group = await getGroupSettings(api, id).catch(() => ({}));
+    if (!group.activeBot || group.botOffGroup) return;
+  }
   if (isGroup && !groupNames.has(id)) {
     groupNames.set(id, id);
     const info = await api.getGroupInfo(id).catch(() => null);
@@ -61,7 +77,7 @@ async function printMessage(api, label, message) {
 // (PR posts, welcome DMs, "<customer name>\n..." notices) must never run as a leader command, so the
 // texts it sent in the last 2 minutes are remembered and their echoes ignored.
 const SENT_ECHO_MS = 120_000;
-function rememberOwnSends(api) {
+export function rememberOwnSends(api) {
   const sent = new Map(); // text -> time
   api.sentRecently = (text) => {
     const t = sent.get(String(text).trim());

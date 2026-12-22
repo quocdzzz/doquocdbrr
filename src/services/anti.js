@@ -217,11 +217,11 @@ async function antiSpam(api, message) {
   w.last = now;
   warnings.set(key, w);
   if (w.count < 3) {
-    let caption = type === "REPEATED" ? `Cảnh cáo ${senderName}!\nVui lòng không gửi lặp lại một nội dung.` : `Cảnh cáo ${senderName}!\nBạn đang nhắn quá nhanh, vui lòng nhắn chậm lại.`;
+    let caption = type === "REPEATED" ? `Cảnh cáo ${senderName}!\nĐừng gửi lặp lại một nội dung.` : `Cảnh cáo ${senderName}!\nBạn nhắn quá nhanh, chậm lại chút nhé.`;
     if (w.count === 2) {
       caption = type === "REPEATED"
-        ? `Cảnh cáo ${senderName}!\nĐây là lần nhắc thứ 2. Tiếp tục gửi lặp sẽ bị cấm khỏi nhóm.`
-        : `Cảnh cáo ${senderName}!\nĐây là lần nhắc thứ 2. Tiếp tục nhắn dồn sẽ bị cấm khỏi nhóm.`;
+        ? `Cảnh cáo ${senderName}!\nLần nhắc thứ 2 rồi, gửi lặp tiếp sẽ bị chặn khỏi nhóm.`
+        : `Cảnh cáo ${senderName}!\nLần nhắc thứ 2 rồi, nhắn dồn tiếp sẽ bị chặn khỏi nhóm.`;
     }
     await api.sendMessage({ msg: caption, mentions: [MessageMention(senderId, senderName.length, "Cảnh cáo ".length)], ttl: 8000 }, threadId, MessageType.GroupMessage).catch(() => {});
     return false;
@@ -232,6 +232,71 @@ async function antiSpam(api, message) {
   if (await blockMember(api, message)) await sendBlockImage(api, message, createBlockSpamImage);
   // Remove the burst that triggered the block (at most the last 50).
   for (const entry of list.slice(-50)) await deleteMessage(api, entry.message);
+  return true;
+}
+
+const botRateHistory = new Map(); // "bot:group:uid" -> number[]
+const botReplyStrikes = new Map(); // "bot:group:uid" -> number[]
+const lastGroupCommand = new Map(); // "bot:group" -> { uid, at }
+
+export const isBotDisplayName = (name) =>
+  /\[\s*bot\s*\]|\bbot[\s_-]*zalo\b|\bzalo[\s_-]*bot\b|\bmybot\b|\bbot\s*$/i.test(String(name || "").trim());
+
+function isBotLikeMessage(text) {
+  const s = String(text || "");
+  if (!s) return false;
+  return /\b(?:danh sách lệnh|cú pháp:|không có quyền sử dụng lệnh|lệnh chưa đúng|vui lòng sử dụng:|prefix:)\b/i.test(s);
+}
+
+function recordGroupCommandIfAny(botId, threadId, senderId, text, now) {
+  const s = String(text || "").trim();
+  if (/^[!./^#$?]\S+/.test(s)) {
+    lastGroupCommand.set(`${botId}:${threadId}`, { uid: senderId, at: now });
+  }
+}
+
+async function antiBot(api, message) {
+  const botId = String(api.getBotId());
+  const threadId = String(message.threadId);
+  const senderId = String(message.data.uidFrom);
+  const senderName = String(message.data.dName || senderId);
+  const now = Date.now();
+  const key = `${botId}:${threadId}:${senderId}`;
+  const text = linkTexts(message).join("\n");
+
+  const times = (botRateHistory.get(key) || []).filter((t) => now - t < 5000).concat(now);
+  botRateHistory.set(key, times);
+  const machineBurst = times.length >= 4 && times.slice(-4).every((t, i, arr) => i === 0 || t - arr[i - 1] < 350);
+
+  const lastCmd = lastGroupCommand.get(`${botId}:${threadId}`);
+  const isFastReplyToCmd = Boolean(lastCmd && lastCmd.uid !== senderId && now - lastCmd.at <= 3000);
+  const botText = isBotLikeMessage(text);
+  const botName = isBotDisplayName(senderName);
+
+  let detected = machineBurst || (botName && botText);
+  if (!detected && isFastReplyToCmd) {
+    if (botText || botName) {
+      detected = true;
+    } else if (text.length > 20 || text.includes("\n")) {
+      const strikes = (botReplyStrikes.get(key) || []).filter((t) => now - t < 120_000).concat(now);
+      botReplyStrikes.set(key, strikes);
+      if (strikes.length >= 2) detected = true;
+    }
+  }
+
+  if (!detected) return false;
+
+  botRateHistory.delete(key);
+  botReplyStrikes.delete(key);
+  await deleteMessage(api, message);
+  const blocked = await blockMember(api, message);
+  if (blocked) {
+    await api.sendMessage(
+      { msg: `🚫 AntiBot: Đã chặn ${senderName} vì phát hiện hành vi bot tự động trong nhóm.`, ttl: 15000 },
+      threadId,
+      MessageType.GroupMessage
+    ).catch(() => {});
+  }
   return true;
 }
 
@@ -258,14 +323,18 @@ async function antiMute(api, message, settings) {
 export async function runAntis(api, message, roleOf) {
   const settings = await getGroupSettings(api, message.threadId);
   const hasMuted = settings.mutedUsers && Object.keys(settings.mutedUsers).length > 0;
-  if (!hasMuted && !settings.removeLinks && !settings.antiSpam) return false;
+  if (!hasMuted && !settings.removeLinks && !settings.antiSpam && !settings.antiBot) return false;
   const botId = String(api.getBotId());
   const senderId = String(message.data.uidFrom);
+  if (settings.antiBot) {
+    recordGroupCommandIfAny(botId, String(message.threadId), senderId, linkTexts(message).join("\n"), Date.now());
+  }
   const info = await getGroupInfo(api, message.threadId);
   const admins = groupAdmins(info);
   if (!admins.includes(botId) || admins.includes(senderId)) return false;
   if ((await roleOf(senderId)) !== "user") return false;
   if (hasMuted && (await antiMute(api, message, settings))) return true;
+  if (settings.antiBot && (await antiBot(api, message))) return true;
   if (settings.removeLinks && (await antiLink(api, message, settings))) return true;
   if (settings.antiSpam && (await antiSpam(api, message))) return true;
   return false;

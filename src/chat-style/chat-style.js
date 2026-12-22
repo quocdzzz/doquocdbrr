@@ -459,7 +459,7 @@ export async function deleteSentMessage(api, message, sentResult) {
 
     // The full bot looked up a message cache here; this build reads the IDs from the send result.
     const cached = null;
-    const cliMsgId = cached?.cliMsgId || sentItem?.cliMsgId;
+    const cliMsgId = cached?.cliMsgId || sentItem?.cliMsgId || sentItem?.clientId;
     if (!cliMsgId) return;
 
     const msgDel = {

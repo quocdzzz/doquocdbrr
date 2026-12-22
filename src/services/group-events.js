@@ -1,9 +1,11 @@
 import { getSetting, setSetting } from "../database/db.js";
+import { logMessageToFile } from "../utils/io-json.js";
 import { GroupEventType, MessageType } from "../api-zalo/index.js";
 import { addGroupToPr } from "./pr.js";
 import { getAutoJoin, setAutoJoin } from "./auto-join.js";
 import { isAdmin } from "../database/admins.js";
 import { getGroupSettings, getGroupInfo, groupAdmins, getUserInfoData } from "./group-settings.js";
+import { isBotDisplayName } from "./anti.js";
 import { sendMessageResultRequest, sendMessageImageNotQuote } from "../chat-style/chat-style.js";
 import {
   createWelcomeImage, createGoodbyeImage, createKickImage, createBlockImage, createUpdateMemberGroupImage, clearImagePath,
@@ -74,12 +76,48 @@ async function botJoined(api, event) {
 }
 
 export async function handleGroupEvent(api, event) {
+  if (event.logText) {
+    const group = await getGroupSettings(api, String(event.threadId)).catch(() => ({}));
+    if (group.activeBot && !group.botOffGroup) {
+      logMessageToFile(api.getBotId(), event.logText, "group");
+    }
+  }
   if (event.type === GroupEventType.JOIN) {
     const botId = String(api.getBotId());
     if ((event.data.updateMembers || []).some((m) => String(m.id) === botId)) await botJoined(api, event);
+    await blockBotMembersOnJoin(api, event);
     await welcomeNewMembers(api, event);
   }
   await groupEventImages(api, event);
+}
+
+async function blockBotMembersOnJoin(api, event) {
+  const groupId = String(event.threadId);
+  const settings = await getGroupSettings(api, groupId).catch(() => ({}));
+  if (!settings.antiBot) return;
+  const botId = String(api.getBotId());
+  const info = await getGroupInfo(api, groupId).catch(() => null);
+  const admins = groupAdmins(info);
+  if (!admins.includes(botId)) return;
+
+  const blocked = [];
+  for (const member of event.data.updateMembers || []) {
+    const uid = String(member.id || "");
+    if (!uid || uid === botId || admins.includes(uid) || (await isBotAdmin(api, uid))) continue;
+    const name = String(member.dName || member.zaloName || "");
+    if (!isBotDisplayName(name)) continue;
+    try {
+      await api.blockUsers(groupId, [uid]);
+      blocked.push(name || uid);
+    } catch {}
+  }
+  if (blocked.length) {
+    await api.sendMessage(
+      { msg: `🚫 AntiBot: Đã chặn ${blocked.join(", ")} khi vừa vào nhóm.`, ttl: 15000 },
+      groupId,
+      MessageType.GroupMessage
+    ).catch(() => {});
+  }
 }
 
 // ---------- event images and kick protection, ported from the old botzalo automations/events-group.js

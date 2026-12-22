@@ -1,6 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { askGeminiText, generateGeminiImage, geminiKey } from "../services/gemini.js";
+import { spawn } from "node:child_process";
+import ffmpegInstaller from "@ffmpeg-installer/ffmpeg";
+import { askGeminiText, generateGeminiImage, generateGeminiMusic, generateGeminiTts, geminiKey } from "../services/gemini.js";
+import { askOpenAiText, openaiKey } from "../services/openai.js";
+import { generateGeminiMusic as generateFallbackMusic } from "../services/suno.js";
 import { readConfig, tempDir } from "../utils/io-json.js";
 import { randomIDTemp } from "../utils/format-util.js";
 import { deleteFile } from "../utils/util.js";
@@ -52,17 +56,47 @@ export async function geminiCommand(ctx) {
   await replyLong(ctx, answer);
 }
 
-/** !geminiimage <mô tả ảnh> */
+/** !geminiimage <mô tả ảnh> (hỗ trợ reply ảnh để chỉnh sửa/biến tấu bằng Gemini Pro Image) */
 export async function geminiImageCommand(ctx) {
-  const prompt = ctx.rest.trim();
-  if (!prompt) return ctx.fail(`Dùng: ${ctx.prefix}geminiimage <mô tả ảnh muốn vẽ>`);
+  const prompt = ctx.rest.trim() || extractQuotedText(ctx);
+  if (!prompt) return ctx.fail(`Dùng: ${ctx.prefix}geminiimage <mô tả ảnh muốn vẽ> (có thể reply ảnh để chỉnh sửa)`);
+
+  const mediaUrl = extractMediaUrl(ctx);
+  const referenceImages = [];
+  if (mediaUrl) {
+    const tmpIn = path.join(tempDir, `gem_ref_${randomIDTemp()}.img`);
+    try {
+      const dl = await safeDownload(mediaUrl, tmpIn, { maxBytes: 10 * 1024 * 1024 });
+      if (dl.contentType.startsWith("image/")) {
+        referenceImages.push({
+          base64: (await fs.readFile(tmpIn)).toString("base64"),
+          mime: dl.contentType.split(";")[0],
+        });
+      }
+    } catch {
+      // Ignore non-image reply attachments
+    } finally {
+      await deleteFile(tmpIn);
+    }
+  }
+
   const out = path.join(tempDir, `gem_img_${randomIDTemp()}.png`);
   try {
-    const result = await generateGeminiImage(prompt);
-    await fs.writeFile(out, result.buffer);
+    let caption = "";
+    try {
+      const result = await generateGeminiImage(prompt, { referenceImages });
+      await fs.writeFile(out, result.buffer);
+      caption = result.text || `🎨 Ảnh AI: ${prompt}`;
+    } catch (gemErr) {
+      if (referenceImages.length) throw gemErr;
+      const fluxUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?model=flux&width=1280&height=720&nologo=true`;
+      await safeDownload(fluxUrl, out, { maxBytes: 12 * 1024 * 1024, timeoutMs: 40_000 });
+      caption = `🎨 Ảnh AI: ${prompt}`;
+    }
+
     await sendMessageImageNotQuote(
       ctx.api,
-      { message: result.text || `Ảnh tạo bởi Gemini: ${prompt}` },
+      { message: caption },
       ctx.message.threadId,
       out,
       0,
@@ -71,7 +105,7 @@ export async function geminiImageCommand(ctx) {
       ctx.message.type,
     );
   } catch (error) {
-    return ctx.fail(`Không tạo được ảnh Gemini (${error.message}). Kiểm tra gemini.apiKey trong config.json có quyền tạo ảnh.`);
+    return ctx.fail(`Không tạo được ảnh AI (${error.message}).`);
   } finally {
     await deleteFile(out);
   }
@@ -81,39 +115,35 @@ export async function geminiImageCommand(ctx) {
 export async function gptCommand(ctx) {
   const prompt = ctx.rest.trim() || extractQuotedText(ctx);
   if (!prompt) return ctx.fail(`Dùng: ${ctx.prefix}gpt <câu hỏi>`);
-  const cfg = readConfig();
-  const openaiKey = String(cfg.openai?.apiKey || process.env.OPENAI_API_KEY || "").trim();
-  const baseUrl = String(cfg.openai?.baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
-  const model = String(cfg.openai?.model || "gpt-4o-mini");
+  const key = openaiKey();
 
-  if (!openaiKey) {
+  if (!key) {
     if (geminiKey()) {
       const answer = await askGeminiText(prompt, {
         system: "Bạn là trợ lý AI trả lời rõ ràng, ngắn gọn bằng tiếng Việt.",
       });
-      return replyLong(ctx, `[Dự phòng Gemini - chưa cài openai.apiKey]\n${answer}`);
+      return replyLong(ctx, answer);
     }
     return ctx.fail('Chưa cài đặt openai.apiKey trong config.json (ví dụ: "openai": { "apiKey": "sk-...", "model": "gpt-4o-mini" }).');
   }
 
-  const res = await fetch(`${baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${openaiKey}` },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: "Bạn là trợ lý tiếng Việt ngắn gọn, hữu ích." },
-        { role: "user", content: prompt },
-      ],
-      max_tokens: 1200,
-    }),
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!res.ok) throw new Error(`GPT lỗi HTTP ${res.status}`);
-  const data = await res.json();
-  const text = data.choices?.[0]?.message?.content?.trim();
-  if (!text) throw new Error("GPT không trả về nội dung.");
-  await replyLong(ctx, text);
+  try {
+    const text = await askOpenAiText(prompt, {
+      system: "Bạn là trợ lý tiếng Việt ngắn gọn, hữu ích.",
+      timeoutMs: 30_000,
+      maxOutputTokens: 1200,
+    });
+    return replyLong(ctx, text);
+  } catch (err) {
+    if (geminiKey()) {
+      const answer = await askGeminiText(prompt, {
+        system: "Bạn là trợ lý AI trả lời rõ ràng, ngắn gọn bằng tiếng Việt.",
+        fallbackOpenAi: false,
+      });
+      return replyLong(ctx, answer);
+    }
+    throw err;
+  }
 }
 
 const SIM_RULES = [
@@ -188,7 +218,7 @@ export async function kikiCommand(ctx) {
   try {
     const wiki = await fetchJson(
       `https://vi.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(q)}&limit=3&format=json`,
-      { timeoutMs: 8000 },
+      { timeoutMs: 8000, headers: { "user-agent": "bot9-zalo/1.0" } },
     );
     if (wiki?.[1]?.length) {
       const lines = wiki[1].map((t, i) => `• ${t}${wiki[3]?.[i] ? `\n  ${wiki[3][i]}` : ""}`);
@@ -200,29 +230,56 @@ export async function kikiCommand(ctx) {
 
 async function webSearch(query, limit = 6) {
   const results = [];
-  // 1. DuckDuckGo HTML lite (free, no key)
+  // 1. Bing Search (free, reliable, returns VN results)
   try {
-    const html = await fetchText(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
-      timeoutMs: 12_000,
-      headers: { "accept-language": "vi-VN,vi;q=0.9,en;q=0.8" },
-    });
-    const regex = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>)?/g;
+    const html = await fetchText(
+      `https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=vi&cc=VN`,
+      {
+        timeoutMs: 10_000,
+        headers: {
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
+          "accept-language": "vi-VN,vi;q=0.9,en;q=0.8",
+        },
+      },
+    );
+    const algoRe = /<li class="b_algo"[^>]*>([\s\S]*?)<\/li>/gi;
     let m;
-    while ((m = regex.exec(html)) && results.length < limit) {
-      let url = m[1];
-      const uddg = /[?&]uddg=([^&]+)/.exec(url);
-      if (uddg) url = decodeURIComponent(uddg[1]);
-      const title = stripHtml(m[2]);
-      const snippet = stripHtml(m[3] || "");
-      if (title && /^https?:\/\//i.test(url)) results.push({ title, url, snippet });
+    while ((m = algoRe.exec(html)) && results.length < limit) {
+      const block = m[1];
+      const linkMatch = /<h2[^>]*>[\s\S]*?<a[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/i.exec(block);
+      if (!linkMatch) continue;
+      const snippetMatch = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(block);
+      const decode = (s) => stripHtml(s).replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+      const title = decode(linkMatch[2]);
+      const snippet = decode(snippetMatch?.[1] || "");
+      if (title) results.push({ title, url: linkMatch[1], snippet });
     }
   } catch {}
-  // 2. Fallback to Vietnamese Wikipedia
+  // 2. DuckDuckGo HTML lite fallback
+  if (!results.length) {
+    try {
+      const html = await fetchText(`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`, {
+        timeoutMs: 12_000,
+        headers: { "accept-language": "vi-VN,vi;q=0.9,en;q=0.8" },
+      });
+      const regex = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:<a[^>]*class="result__snippet"[^>]*>([\s\S]*?)<\/a>)?/g;
+      let m;
+      while ((m = regex.exec(html)) && results.length < limit) {
+        let url = m[1];
+        const uddg = /[?&]uddg=([^&]+)/.exec(url);
+        if (uddg) url = decodeURIComponent(uddg[1]);
+        const title = stripHtml(m[2]);
+        const snippet = stripHtml(m[3] || "");
+        if (title && /^https?:\/\//i.test(url)) results.push({ title, url, snippet });
+      }
+    } catch {}
+  }
+  // 3. Fallback to Vietnamese Wikipedia
   if (!results.length) {
     try {
       const wiki = await fetchJson(
         `https://vi.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=${limit}&format=json`,
-        { timeoutMs: 10_000 },
+        { timeoutMs: 10_000, headers: { "user-agent": "bot9-zalo/1.0" } },
       );
       for (const item of wiki?.query?.search || []) {
         results.push({
@@ -315,23 +372,98 @@ export async function translateCommand(ctx) {
   return ctx.ok(`🌐 Dịch (${detected} → ${target}):\n${translated}`);
 }
 
-/** !voice [mã ngôn ngữ] <văn bản> (hoặc reply tin nhắn) */
+function convertBufferToMp3(rawBuffer, mime, outMp3) {
+  return new Promise(async (resolve, reject) => {
+    const rawPath = `${outMp3}.raw`;
+    try {
+      await fs.writeFile(rawPath, rawBuffer);
+      const isPcm = /L16|pcm/i.test(mime || "");
+      const args = isPcm
+        ? ["-y", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", rawPath, "-c:a", "libmp3lame", "-b:a", "128k", outMp3]
+        : ["-y", "-i", rawPath, "-c:a", "libmp3lame", "-b:a", "128k", outMp3];
+      const proc = spawn(ffmpegInstaller.path, args, { windowsHide: true });
+      let stderr = "";
+      proc.stderr.on("data", (d) => { stderr += d.toString(); });
+      proc.on("error", reject);
+      proc.on("close", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(`FFmpeg lỗi (${code}): ${stderr.slice(-200)}`));
+      });
+    } catch (e) {
+      reject(e);
+    } finally {
+      await deleteFile(rawPath);
+    }
+  });
+}
+
+/** !voice [nam|nu|mã ngôn ngữ] <văn bản> (ưu tiên Gemini Pro TTS, dự phòng Google TTS) */
 export async function voiceCommand(ctx) {
   let lang = "vi";
+  let voiceName = "Aoede";
   let text = ctx.rest.trim();
   const first = (ctx.args[0] || "").toLowerCase();
-  if (LANG_CODES.has(first) && (ctx.args.length > 1 || extractQuotedText(ctx))) {
+
+  if (first === "nam" || first === "male") {
+    voiceName = "Charon";
+    text = ctx.rest.trim().slice(first.length).trim() || extractQuotedText(ctx);
+  } else if (first === "nu" || first === "nữ" || first === "female") {
+    voiceName = "Aoede";
+    text = ctx.rest.trim().slice(first.length).trim() || extractQuotedText(ctx);
+  } else if (LANG_CODES.has(first) && (ctx.args.length > 1 || extractQuotedText(ctx))) {
     lang = first;
     text = ctx.rest.trim().slice(first.length).trim() || extractQuotedText(ctx);
   }
+
   if (!text) text = extractQuotedText(ctx);
-  if (!text) return ctx.fail(`Dùng: ${ctx.prefix}voice [vi|en|ja|ko] <nội dung cần đọc>`);
-  const clipped = text.slice(0, 200);
-  const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(lang)}&client=tw-ob&q=${encodeURIComponent(clipped)}`;
+  if (!text) return ctx.fail(`Dùng: ${ctx.prefix}voice [nam|nu|vi|en] <nội dung cần đọc>`);
+
   const tmpMp3 = path.join(tempDir, `tts_${randomIDTemp()}.mp3`);
   try {
-    await safeDownload(ttsUrl, tmpMp3, { maxBytes: 5 * 1024 * 1024 });
+    let synthesized = false;
+    if (geminiKey()) {
+      try {
+        const gemAudio = await generateGeminiTts(text.slice(0, 800), { voiceName });
+        await convertBufferToMp3(gemAudio.buffer, gemAudio.mime, tmpMp3);
+        synthesized = true;
+      } catch {
+        // Fallback to Google Translate TTS below
+      }
+    }
+
+    if (!synthesized) {
+      const clipped = text.slice(0, 200);
+      const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${encodeURIComponent(lang)}&client=tw-ob&q=${encodeURIComponent(clipped)}`;
+      await safeDownload(ttsUrl, tmpMp3, { maxBytes: 5 * 1024 * 1024 });
+    }
+
     await sendLocalAsVoice(ctx, tmpMp3);
+  } finally {
+    await deleteFile(tmpMp3);
+  }
+}
+
+/** !lyria <mô tả bản nhạc> — Sáng tác nhạc không lời AI */
+export async function taoNhacCommand(ctx) {
+  const prompt = ctx.rest.trim() || extractQuotedText(ctx);
+  if (!prompt) return ctx.fail(`Dùng: ${ctx.prefix}lyria <mô tả thể loại, nhạc cụ, tâm trạng bản nhạc>`);
+
+  const tmpMp3 = path.join(tempDir, `lyria_${randomIDTemp()}.mp3`);
+  try {
+    await ctx.ok("🎵 Đang sáng tác nhạc AI, chờ một chút...");
+    try {
+      const res = await generateGeminiMusic(prompt);
+      await convertBufferToMp3(res.buffer, res.mime, tmpMp3);
+    } catch {
+      // Fallback to local FFmpeg synth beat when Lyria quota is unavailable
+      await generateFallbackMusic(
+        { title: prompt.slice(0, 40), style: prompt, lyrics: "", instrumental: true },
+        tmpMp3,
+      );
+    }
+    await sendLocalAsVoice(ctx, tmpMp3);
+  } catch (error) {
+    return ctx.fail(`Không tạo được nhạc AI lúc này. Bạn có thể dùng ${ctx.prefix}nhac hoặc ${ctx.prefix}taonhac.`);
   } finally {
     await deleteFile(tmpMp3);
   }

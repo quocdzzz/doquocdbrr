@@ -1,4 +1,7 @@
+import fs from "node:fs/promises";
 import path from "node:path";
+import { spawn } from "node:child_process";
+import ffmpegInstaller from "@ffmpeg-installer/ffmpeg";
 import { getSetting, setSetting } from "../database/db.js";
 import { MessageType } from "../api-zalo/index.js";
 import { getVideoMetadata } from "../api-zalo/utils.js";
@@ -11,6 +14,7 @@ import {
   fetchText,
   safeDownload,
   sendLocalAsVoice,
+  sendLocalVideoViaZalo,
   sendRemoteImage,
   sendRemoteVideoViaZalo,
   stripHtml,
@@ -46,11 +50,11 @@ const PLATFORM_PATTERNS = [
   { name: "tiktok", re: /https?:\/\/(?:(?:www|m|vt|vm)\.)?tiktok\.com\/[^\s]+/i },
   { name: "douyin", re: /https?:\/\/(?:(?:www|v)\.)?douyin\.com\/[^\s]+/i },
   { name: "capcut", re: /https?:\/\/(?:www\.)?capcut\.com\/[^\s]+/i },
-  { name: "facebook", re: /https?:\/\/(?:(?:www|m|web)\.)?(?:facebook\.com\/(?:reel|watch|share\/[vr]|[^/\s]+\/videos)|fb\.watch)\/[^\s]+/i },
+  { name: "facebook", re: /https?:\/\/(?:(?:www|m|web|mbasic)\.)?(?:facebook\.com\/(?:reel|reels|watch|share\/[vr]|video|[^/\s]+\/videos)|fb\.watch)\/[^\s]+/i },
   { name: "instagram", re: /https?:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p|tv)\/[^\s]+/i },
   { name: "twitter", re: /https?:\/\/(?:www\.|mobile\.)?(?:twitter\.com|x\.com)\/[a-zA-Z0-9_]+\/status\/\d+[^\s]*/i },
   { name: "pinterest", re: /https?:\/\/(?:(?:www|vn)\.)?(?:pinterest\.com\/pin|pin\.it)\/[^\s]+/i },
-  { name: "youtube", re: /https?:\/\/(?:(?:www|m)\.)?(?:youtube\.com\/(?:shorts|watch)\S+|youtu\.be\/[^\s]+)/i },
+  { name: "youtube", re: /https?:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:shorts|watch|live)\S+|youtu\.be\/[^\s]+)/i },
   { name: "soundcloud", re: /https?:\/\/(?:(?:www|m|on)\.)?soundcloud\.com\/[^\s]+/i },
   { name: "spotify", re: /https?:\/\/open\.spotify\.com\/track\/[^\s]+/i },
 ];
@@ -120,24 +124,112 @@ async function downloadCapCut(url) {
   return { type: "video", videoUrl, thumbnail: null, duration: 15_000, caption: `✂️ CapCut: ${title || "Mẫu CapCut"}` };
 }
 
+function runYtDlp(args, timeoutMs = 300_000) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn("yt-dlp", args, { windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => {
+      proc.kill("SIGKILL");
+      reject(new Error("yt-dlp timeout"));
+    }, timeoutMs);
+    proc.stdout.on("data", (d) => { stdout += d.toString(); });
+    proc.stderr.on("data", (d) => { stderr += d.toString(); });
+    proc.on("error", (err) => { clearTimeout(timer); reject(err); });
+    proc.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0) resolve(stdout.trim());
+      else reject(new Error(`yt-dlp lỗi (${code}): ${stderr.slice(-240)}`));
+    });
+  });
+}
+
+async function downloadWithYtDlp(url, label) {
+  await assertSafeUrl(url);
+  const outMp4 = path.join(tempDir, `ytdlp_${randomIDTemp()}.mp4`);
+  const ffmpegPath = ffmpegInstaller?.path || "";
+  try {
+    const args = [
+      "-f", "bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
+      "--merge-output-format", "mp4",
+      "--max-filesize", "500M",
+      "--no-playlist",
+      "--no-warnings",
+      "--no-simulate",
+      "--js-runtimes", `node:${process.execPath}`,
+      ...(ffmpegPath ? ["--ffmpeg-location", path.dirname(ffmpegPath)] : []),
+      "--print", "%(title)s|||%(duration)s",
+      "-o", outMp4,
+      url,
+    ];
+    const info = await runYtDlp(args);
+    const st = await fs.stat(outMp4).catch(() => null);
+    if (!st || st.size <= 0) {
+      throw new Error("Video vượt quá giới hạn dung lượng hoặc không tải được file MP4.");
+    }
+    const [rawTitle = "", rawDur = "15"] = info.split("\n").pop().split("|||");
+    const durationSec = Number(rawDur) || 15;
+    return {
+      type: "local_video",
+      filePath: outMp4,
+      duration: Math.max(1, durationSec) * 1000,
+      caption: `${label}: ${rawTitle.trim() || url}`,
+    };
+  } catch (err) {
+    await deleteFile(outMp4);
+    throw err;
+  }
+}
+
 async function downloadFacebook(url) {
   await assertSafeUrl(url);
-  const html = await fetchText(url, {
-    timeoutMs: 15_000,
-    headers: { "accept-language": "vi-VN,vi;q=0.9,en;q=0.8" },
-  });
-  const unescapeJson = (s) => s.replace(/\\\//g, "/").replace(/\\u0025/g, "%").replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
-  const hd = /"(?:browser_native_hd_url|playable_url_quality_hd)":"(https:[^"]+)"/.exec(html)?.[1];
-  const sd = /"(?:browser_native_sd_url|playable_url)":"(https:[^"]+)"/.exec(html)?.[1];
-  const ogVideo = /<meta[^>]*property="og:video(?::url)?"[^>]*content="([^"]+)"/i.exec(html)?.[1];
-  const videoUrl = hd ? unescapeJson(hd) : sd ? unescapeJson(sd) : ogVideo ? unescapeJson(ogVideo) : "";
-  const title = stripHtml(/<meta[^>]*property="og:title"[^>]*content="([^"]+)"/i.exec(html)?.[1] || "");
-  if (videoUrl) {
-    return { type: "video", videoUrl, thumbnail: null, duration: 15_000, caption: `📘 Facebook: ${title || "Video Facebook"}` };
+  let title = "";
+  let ogImg = "";
+  try {
+    const html = await fetchText(url, {
+      timeoutMs: 12_000,
+      headers: {
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "accept-language": "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-site": "none",
+      },
+    });
+    const unescapeJson = (s) => s.replace(/\\\//g, "/").replace(/\\u0025/g, "%").replace(/\\u0026/g, "&").replace(/&amp;/g, "&");
+    const hd = /"(?:browser_native_hd_url|playable_url_quality_hd|hd_src_no_ratelimit|hd_src)":"(https:[^"]+)"/.exec(html)?.[1];
+    const sd = /"(?:browser_native_sd_url|playable_url|sd_src_no_ratelimit|sd_src)":"(https:[^"]+)"/.exec(html)?.[1];
+    const ogVideo = /<meta[^>]*property="og:video(?::secure_url|:url)?"[^>]*content="([^"]+)"/i.exec(html)?.[1];
+    const videoUrl = hd ? unescapeJson(hd) : sd ? unescapeJson(sd) : ogVideo ? unescapeJson(ogVideo) : "";
+    title = stripHtml(/<meta[^>]*property="og:title"[^>]*content="([^"]+)"/i.exec(html)?.[1] || "");
+    const rawOgImg = /<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i.exec(html)?.[1];
+    if (rawOgImg) ogImg = unescapeJson(rawOgImg);
+    if (videoUrl) {
+      return {
+        type: "video",
+        videoUrl,
+        sourceUrl: url,
+        sourceLabel: "📘 Facebook",
+        thumbnail: ogImg || null,
+        duration: 15_000,
+        caption: `📘 Facebook: ${title || "Video Facebook"}`,
+      };
+    }
+  } catch {
+    // Fallback to yt-dlp below
   }
-  const ogImg = /<meta[^>]*property="og:image"[^>]*content="([^"]+)"/i.exec(html)?.[1];
-  if (ogImg) return { type: "images", images: [unescapeJson(ogImg)], caption: `📘 Facebook: ${title || url}` };
-  throw new Error("Video Facebook riêng tư hoặc cần đăng nhập.");
+
+  try {
+    return await downloadWithYtDlp(url, "📘 Facebook");
+  } catch (ytErr) {
+    if (ogImg) {
+      return {
+        type: "images",
+        images: [ogImg],
+        caption: `📘 Facebook: ${title || url}`,
+      };
+    }
+    throw new Error(`Không tải được video Facebook (${ytErr?.message || "riêng tư hoặc không hỗ trợ"}).`);
+  }
 }
 
 async function downloadInstagram(url) {
@@ -164,12 +256,16 @@ async function downloadPinterest(url) {
 }
 
 async function downloadYouTube(url) {
-  const oembed = await fetchJson(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { timeoutMs: 10_000 });
-  return {
-    type: "images",
-    images: oembed.thumbnail_url ? [oembed.thumbnail_url] : [],
-    caption: `▶️ YOUTUBE\n• Tiêu đề: ${oembed.title}\n• Kênh: ${oembed.author_name}\n• Link: ${url}`,
-  };
+  try {
+    return await downloadWithYtDlp(url, "▶️ YouTube");
+  } catch {
+    const oembed = await fetchJson(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { timeoutMs: 10_000 });
+    return {
+      type: "images",
+      images: oembed.thumbnail_url ? [oembed.thumbnail_url] : [],
+      caption: `▶️ YOUTUBE\n• Tiêu đề: ${oembed.title}\n• Kênh: ${oembed.author_name}\n• Link: ${url}`,
+    };
+  }
 }
 
 async function downloadMusicLink(platform, url) {
@@ -205,15 +301,40 @@ export async function resolveDownload(platform, url) {
 
 export async function sendDownloadedMedia(api, message, media) {
   const ctxLike = { api, message };
-  if (media.type === "video") {
-    await sendRemoteVideoViaZalo(ctxLike, media.videoUrl, {
-      caption: media.caption || "",
-      coverUrl: media.thumbnail || null,
-      durationMs: media.duration || 10_000,
-      maxBytes: 25 * 1024 * 1024,
-      timeoutMs: 25_000,
-    });
+  if (media.type === "local_video") {
+    try {
+      await sendLocalVideoViaZalo(ctxLike, media.filePath, {
+        caption: media.caption || "",
+        durationMs: media.duration || 10_000,
+      });
+    } finally {
+      await deleteFile(media.filePath);
+    }
     return;
+  }
+  if (media.type === "video") {
+    try {
+      await sendRemoteVideoViaZalo(ctxLike, media.videoUrl, {
+        caption: media.caption || "",
+        coverUrl: media.thumbnail || null,
+        durationMs: media.duration || 10_000,
+        maxBytes: 512 * 1024 * 1024,
+        timeoutMs: 180_000,
+      });
+      return;
+    } catch (err) {
+      if (!media.sourceUrl) throw err;
+      const localMedia = await downloadWithYtDlp(media.sourceUrl, media.sourceLabel || "🎬 Video");
+      try {
+        await sendLocalVideoViaZalo(ctxLike, localMedia.filePath, {
+          caption: localMedia.caption || media.caption || "",
+          durationMs: localMedia.duration || media.duration || 10_000,
+        });
+      } finally {
+        await deleteFile(localMedia.filePath);
+      }
+      return;
+    }
   }
   if (media.type === "images" && media.images?.length) {
     for (let i = 0; i < media.images.length; i++) {

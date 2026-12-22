@@ -12,7 +12,7 @@ export const WEB_THREAD = "web";
 export const ROOM_PASSWORD = "0303";
 /** Where the buyer waits for the coins: room ID + password, sent as soon as the order is complete. */
 export const roomText = (service) => (service?.room
-  ? `Vui lòng vào room ID này, đợi tầm 1-5 phút sẽ có người giao xu.\nID room: ${service.room}\nMật khẩu room: ${ROOM_PASSWORD}`
+  ? `Vào room ID này và đợi tầm 1-5 phút sẽ có người giao xu.\nID room: ${service.room}\nMật khẩu room: ${ROOM_PASSWORD}`
   : "Đợi tầm 1-5 phút sẽ có người giao xu.");
 
 /** Sends a message to the deliverers' Zalo group of a service, if one is set. Never throws. */

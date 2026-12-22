@@ -31,7 +31,7 @@ const api = {
   sendMessage: async (msg, threadId, type) => { sent.push({ text: msg.msg, threadId, type }); return {}; },
   getGroupInfoByLink: async (link) => { calls.push(["info", link]); if (link.includes("none")) throw new Error("not found"); return fake.groupByLink; },
   getGroupInfo: async () => ({ gridInfoMap: {} }),
-  joinGroup: async (link) => { calls.push(["join", link]); if (fake.joinError) throw fake.joinError; return {}; },
+  joinGroup: async (link) => { calls.push(["join", link]); if (link.includes("none")) throw new Error("not found"); if (fake.joinError) throw fake.joinError; return {}; },
   setMute: async (...a) => { calls.push(["mute", ...a]); },
   getAllGroups: async () => ({ gridVerMap: { [GROUP]: 1, "6666666666": 1 } }),
   leaveGroup: async (id) => { calls.push(["leave", id]); },
@@ -76,6 +76,12 @@ fake.groupByLink = { ...fake.groupByLink, setting: { lockSendMsg: 1 } };
 assert.match(await say(OWNER, "!join zalo.me/g/abc"), /đang khóa chat/);
 fake.groupByLink = { ...fake.groupByLink, setting: { lockSendMsg: 0 } };
 assert.match(await say(OWNER, "!join https://zalo.me/g/none"), /không tồn tại/);
+{
+  const realInfo = api.getGroupInfoByLink;
+  api.getGroupInfoByLink = async () => { throw new Error("ginfo failed"); };
+  assert.match(await say(OWNER, "!join https://zalo.me/g/fallback"), /tham gia vào nhóm thành công/);
+  api.getGroupInfoByLink = realInfo;
+}
 
 // --- autojoin
 calls.length = 0;

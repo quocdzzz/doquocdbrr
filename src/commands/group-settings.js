@@ -13,6 +13,7 @@ const TOGGLES = {
   blockimg: { key: "enableBlockImage", text: "thông báo block thành viên" },
   antispam: { key: "antiSpam", text: "chống spam" },
   antilink: { key: "removeLinks", text: "xóa link" },
+  antibot: { key: "antiBot", text: "chống bot tự động trong nhóm" },
 };
 
 const say = (ctx, text, state = false) => sendMessageStateQuote(ctx.api, ctx.message, text, state, 300000);
@@ -22,11 +23,11 @@ export async function groupToggleCommand(ctx, name) {
   if (!ctx.isGroup) return ctx.fail("Lệnh này chỉ dùng trong nhóm.");
   const { key, text } = TOGGLES[name];
   const option = (ctx.args[0] || "").toLowerCase();
-  if (option && option !== "on" && option !== "off") return ctx.fail(`Cú pháp không hợp lệ. Vui lòng sử dụng '${ctx.prefix}${name} [on/off]'.`);
+  if (option && option !== "on" && option !== "off") return ctx.fail(`Sai cú pháp. Dùng: '${ctx.prefix}${name} [on/off]'.`);
   const current = await getGroupSettings(ctx.api, ctx.message.threadId);
   const on = option ? option === "on" : !current[key];
   await updateGroupSettings(ctx.api, ctx.message.threadId, { [key]: on });
-  return say(ctx, name === "antilink" ? `Chức năng xóa link đã được ${on ? "bật" : "tắt"}!` : `Đã ${on ? "bật" : "tắt"} chức năng ${text}!`, on);
+  return say(ctx, name === "antilink" ? `Đã ${on ? "bật" : "tắt"} xóa link.` : `Đã ${on ? "bật" : "tắt"} ${text}.`, on);
 }
 
 /** !antilink [on|off] | add <link> | remove <link> | list */
@@ -40,14 +41,14 @@ export async function antiLinkCommand(ctx) {
     return say(ctx, whiteLinks.length ? `Danh sách link được phép gửi trong nhóm:\n${whiteLinks.map((l, i) => `${i + 1}. ${l}`).join("\n")}` : "Nhóm này chưa có link nào trong danh sách trắng!");
   }
   if (op === "add" || op === "remove") {
-    if (!link) return say(ctx, `Vui lòng nhập link cần ${op === "add" ? "đưa vào" : "xóa khỏi"} danh sách trắng!`);
+    if (!link) return say(ctx, `Nhập link cần ${op === "add" ? "thêm vào" : "xóa khỏi"} danh sách trắng.`);
     const exists = whiteLinks.some((l) => isSameLinkEntry(l, link));
     if (op === "add") {
-      if (exists) return say(ctx, `Cụm link: ${link} -> đã nằm trong danh sách link được gửi và không bị xóa!`);
+      if (exists) return say(ctx, `Link ${link} đã có trong danh sách được phép gửi.`);
       await updateGroupSettings(ctx.api, groupId, { whiteLinks: [...whiteLinks, link] });
-      return say(ctx, `Đã thêm link: ${link} vào danh sách link được gửi và không bị xóa!`);
+      return say(ctx, `Đã thêm ${link} vào danh sách được phép gửi.`);
     }
-    if (!exists) return say(ctx, `Cụm link: ${link} -> không nằm trong danh sách link được gửi và không bị xóa!`);
+    if (!exists) return say(ctx, `Link ${link} không có trong danh sách được phép gửi.`);
     await updateGroupSettings(ctx.api, groupId, { whiteLinks: whiteLinks.filter((l) => !isSameLinkEntry(l, link)) });
     return say(ctx, `Đã xóa link: ${link} khỏi danh sách link được gửi và không bị xóa!`);
   }

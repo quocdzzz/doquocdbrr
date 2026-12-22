@@ -1,5 +1,5 @@
 import path from "node:path";
-import sharp from "sharp";
+import { renderQrWithQuietZone } from "../utils/image-convert.js";
 import { sendMessageImageNotQuote } from "../chat-style/chat-style.js";
 import { deleteFile } from "../utils/util.js";
 import { tempDir } from "../utils/io-json.js";
@@ -35,9 +35,7 @@ export async function sendTransferQr(ctx, bank, { amount, content, title, footer
     const res = await fetch(vietQrUrl(bank, amount, content), { signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`VietQR HTTP ${res.status}`);
     imagePath = path.join(tempDir, `qr_${randomIDTemp()}.png`);
-    await sharp(Buffer.from(await res.arrayBuffer()), { density: 150 }).resize({ width: 900, withoutEnlargement: true }).flatten({ background: "#ffffff" })
-      // White margin: banking apps read a QR more reliably with a quiet zone around it.
-      .extend({ top: 60, bottom: 60, left: 60, right: 60, background: "#ffffff" }).png().toFile(imagePath);
+    await renderQrWithQuietZone(Buffer.from(await res.arrayBuffer()), imagePath);
     await sendMessageImageNotQuote(ctx.api, { message: caption }, ctx.message.threadId, imagePath, 0, true, false, ctx.message.type);
   } catch (error) {
     console.error("[QR] Không tạo được QR:", error.message);

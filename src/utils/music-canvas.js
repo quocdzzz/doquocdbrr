@@ -235,10 +235,11 @@ export async function createMusicSearchCard({ query, tracks, prefix = "^" }) {
  * @param {{ query: string, videos: Array<{title:string, authorName?:string, durationSec?:number, likes?:number, viewsText?:string, cover?:string}>, prefix?: string }} opts
  * @returns {Promise<string>} PNG path
  */
-export async function createTikTokSearchCard({ query, videos, prefix = "^" }) {
-  const list = videos.slice(0, 10);
+export async function createTikTokSearchCard({ query, videos, prefix = "^", heading = "TIKTOK VIDEO SEARCH" }) {
+  const list = videos.slice(0, 20);
+  const compact = list.length > 10;
   return renderSearchListCard({
-    heading: "TIKTOK VIDEO SEARCH",
+    heading,
     query,
     badgeText: `${list.length} VIDEO`,
     items: list.map((v) => {
@@ -254,10 +255,10 @@ export async function createTikTokSearchCard({ query, videos, prefix = "^" }) {
         thumbUrl: v.cover || "",
       };
     }),
-    footerText: `Nhắn số 1-${list.length} để tải & gửi video  •  Hoặc ${prefix}tiktok -p <từ khoá> để gửi nhanh`,
+    footerText: `Nhắn số 1-${list.length} (vd: 1 hoặc 1 3 2 5) để tải & gửi video theo thứ tự`,
     filePrefix: "tiktok_search",
-    rowHeight: 92,
-    rowGap: 12,
+    rowHeight: compact ? 74 : 92,
+    rowGap: compact ? 8 : 12,
     fallbackChar: "▶",
   });
 }

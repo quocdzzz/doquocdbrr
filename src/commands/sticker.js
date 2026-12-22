@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import ffmpeg from "fluent-ffmpeg";
-import { sharp } from "../utils/lazy-packages.js";
+import { convertImageToStickerWebp, readImageDimensions } from "../utils/image-convert.js";
 import { deleteFile, noJxl } from "../utils/util.js";
 import net from "node:net";
 import dns from "node:dns/promises";
@@ -12,10 +12,12 @@ import { tempDir } from "../utils/io-json.js";
 import { randomIDTemp } from "../utils/format-util.js";
 import { getVideoMetadata } from "../api-zalo/utils.js";
 
-const MAX_VIDEO_MS = 60_000;
+const MAX_STICKER_VIDEO_SEC = 10;
+const MAX_STICKER_BYTES = 1.5 * 1024 * 1024;
 const IMAGE_EXT = ["png", "jpg", "jpeg", "gif", "webp"];
 const VIDEO_EXT = ["mp4", "mov", "webm"];
 const LINK = /(?:https?:\/\/)[^\s]+/i;
+let zcloudUnsupported = false;
 
 function quoteAttach(message) {
   try {
@@ -25,19 +27,29 @@ function quoteAttach(message) {
   }
 }
 
+function cleanSourceUrl(raw) {
+  return noJxl(String(raw).replace(/\\\//g, "/"));
+}
+
 /** The media link: from the command text, else from the replied message. */
-function sourceLink(ctx) {
+async function sourceLink(ctx) {
   const inText = LINK.exec(ctx.args.join(" "))?.[0];
-  if (inText) return inText;
+  if (inText) return cleanSourceUrl(inText);
   const quote = ctx.message.data.quote;
   if (!quote) return null;
   const attach = quoteAttach(ctx.message);
-  const link = attach.hdUrl || attach.href || attach.title || LINK.exec(quote.msg || "")?.[0];
-  return link ? noJxl(decodeURIComponent(String(link).replace(/\\\//g, "/"))) : null;
+  const direct = attach.hdUrl || attach.href || attach.stickerWebpUrl || attach.stickerUrl || attach.title || LINK.exec(quote.msg || "")?.[0];
+  if (direct) return cleanSourceUrl(direct);
+  if (attach.id && ctx.api?.getStickersDetail) {
+    const [detail] = await ctx.api.getStickersDetail([attach.id]).catch(() => []);
+    const stickerLink = detail?.stickerWebpUrl || detail?.stickerUrl;
+    if (stickerLink) return cleanSourceUrl(stickerLink);
+  }
+  return null;
 }
 
 const isAnimatedWebp = (buffer) => buffer.includes("ANIM") || buffer.includes("ANMF");
-const MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024;
+const MAX_DOWNLOAD_BYTES = 50 * 1024 * 1024;
 // Tests serve media from 127.0.0.1, which real users must never reach.
 export const stickerOptions = { allowPrivateHosts: false };
 
@@ -64,12 +76,12 @@ async function downloadMedia(link, target) {
   const response = await axios.get(url.href, { responseType: "stream", timeout: 30_000, maxRedirects: 3 });
   if (Number(response.headers["content-length"]) > MAX_DOWNLOAD_BYTES) {
     response.data.destroy();
-    throw new Error("File quá lớn (tối đa 20MB).");
+    throw new Error("File quá lớn (tối đa 50MB).");
   }
   let size = 0;
   response.data.on("data", (chunk) => {
     size += chunk.length;
-    if (size > MAX_DOWNLOAD_BYTES) response.data.destroy(new Error("File quá lớn (tối đa 20MB)."));
+    if (size > MAX_DOWNLOAD_BYTES) response.data.destroy(new Error("File quá lớn (tối đa 50MB)."));
   });
   await pipeline(response.data, createWriteStream(target));
   return target;
@@ -83,12 +95,22 @@ async function roundedWebp(input, output, percent) {
   await image.composite([{ input: mask, blend: "dest-in" }]).webp({ quality: 70 }).toFile(output);
 }
 
-function videoToWebp(input, output) {
+function videoToWebp(input, output, { maxSec = MAX_STICKER_VIDEO_SEC, fps = 12, quality = 60 } = {}) {
   return new Promise((resolve, reject) => {
-    ffmpeg(input)
-      .outputOptions(["-vf", "scale=512:-2:flags=fast_bilinear", "-c:v", "libwebp", "-lossless", "0", "-compression_level", "6",
-        "-q:v", "60", "-loop", "0", "-preset", "default", "-an", "-vsync", "0"])
-      .on("end", resolve).on("error", reject).save(output);
+    const cmd = ffmpeg(input)
+      .inputOptions(["-ss", "0"])
+      .outputOptions([
+        "-t", String(maxSec),
+        "-vf", `fps=${fps},scale=512:-2:flags=fast_bilinear`,
+        "-c:v", "libwebp",
+        "-lossless", "0",
+        "-compression_level", "0",
+        "-q:v", String(quality),
+        "-loop", "0",
+        "-preset", "default",
+        "-an",
+      ]);
+    cmd.on("end", resolve).on("error", reject).save(output);
   });
 }
 
@@ -97,7 +119,7 @@ function videoToWebp(input, output) {
  * shortcut: the full bot also had xp (background removal, needs remove.bg keys), pixel art and spinning stickers.
  */
 export async function stickerCommand(ctx) {
-  const link = sourceLink(ctx);
+  const link = await sourceLink(ctx);
   if (!link) {
     return ctx.fail("Hãy reply vào tin nhắn chứa ảnh hoặc video hoặc cung cấp link content hợp lệ để tạo sticker.\nĐối số: -r(%) bo góc sticker (tối đa 50%), ví dụ -r20");
   }
@@ -109,31 +131,67 @@ export async function stickerCommand(ctx) {
   let input;
   try {
     input = await downloadMedia(link, path.join(tempDir, `sticker_src_${id}`));
-    const head = await fs.readFile(input);
-    const type = (await import("file-type").then((m) => m.fileTypeFromBuffer(head)).catch(() => null))?.ext;
+    const head = Buffer.alloc(4100);
+    const fh = await fs.open(input, "r");
+    let bytesRead = 0;
+    try {
+      ({ bytesRead } = await fh.read(head, 0, head.length, 0));
+    } finally {
+      await fh.close();
+    }
+    const slice = head.subarray(0, bytesRead);
+    const type = (await import("file-type").then((m) => m.fileTypeFromBuffer(slice)).catch(() => null))?.ext;
     if (![...IMAGE_EXT, ...VIDEO_EXT].includes(type)) return ctx.fail("Không hỗ trợ định dạng trong nội dung bạn cung cấp!");
     // ffprobe/getVideoMetadata pick the reader from the file extension.
     await fs.rename(input, `${input}.${type}`);
     input = `${input}.${type}`;
 
     if (VIDEO_EXT.includes(type)) {
-      const { duration } = await getVideoMetadata(input);
-      if (!ctx.isAdmin && (!duration || duration > MAX_VIDEO_MS)) return ctx.fail("Video tối đa 60 giây.");
-      await videoToWebp(input, output);
-    } else if (type === "gif" || (type === "webp" && isAnimatedWebp(head))) {
-      await sharp(input, { animated: true }).resize(512, 512, { fit: "inside", withoutEnlargement: true }).webp({ quality: 60 }).toFile(output);
+      const { duration } = await getVideoMetadata(input).catch(() => ({ duration: 0 }));
+      const maxSec = MAX_STICKER_VIDEO_SEC;
+      if (duration && duration > maxSec * 1000) {
+        await ctx.ok(`Video dài ${Math.round(duration / 1000)}s, bot sẽ cắt lấy ${maxSec}s đầu để tạo sticker...`);
+      }
+      await videoToWebp(input, output, { maxSec, fps: 12, quality: 60 });
+      const stat = await fs.stat(output).catch(() => null);
+      if (stat && stat.size > MAX_STICKER_BYTES) {
+        await videoToWebp(input, output, { maxSec, fps: 10, quality: 38 });
+      }
+    } else if (type === "gif" || (type === "webp" && isAnimatedWebp(slice))) {
+      await convertImageToStickerWebp(input, output, { animated: true, maxSize: 512, quality: 60 });
+      const stat = await fs.stat(output).catch(() => null);
+      if (stat && stat.size > MAX_STICKER_BYTES) {
+        await convertImageToStickerWebp(input, output, { animated: true, maxSize: 384, quality: 35 });
+      }
     } else if (round) {
-      await roundedWebp(input, output, round);
+      await convertImageToStickerWebp(input, output, { animated: false, roundPercent: round, maxSize: 512, quality: 70 });
     } else {
-      await sharp(input).rotate().resize(512, 512, { fit: "inside", withoutEnlargement: true }).webp({ quality: 70 }).toFile(output);
+      await convertImageToStickerWebp(input, output, { animated: false, roundPercent: 0, maxSize: 512, quality: 70 });
     }
 
-    const { width, height } = await sharp(output, { animated: true }).metadata().then((m) => ({ width: m.width, height: m.pageHeight || m.height }));
+    const { width, height } = await readImageDimensions(output);
     // Custom stickers must be hosted on Zalo's own file server, so upload to the bot's cloud first.
-    const [uploaded] = await ctx.api.uploadAttachment([output], ctx.message.threadId, ctx.message.type, { uploadCloud: true });
+    let uploaded;
+    if (zcloudUnsupported) {
+      [uploaded] = await ctx.api.uploadAttachment([output], ctx.message.threadId, ctx.message.type);
+    } else {
+      try {
+        [uploaded] = await ctx.api.uploadAttachment([output], ctx.message.threadId, ctx.message.type, { uploadCloud: true });
+      } catch (err) {
+        if (!/Missing ZCloud ID/i.test(String(err?.message || ""))) throw err;
+        zcloudUnsupported = true;
+        [uploaded] = await ctx.api.uploadAttachment([output], ctx.message.threadId, ctx.message.type);
+      }
+    }
     const url = uploaded?.fileUrl || uploaded?.normalUrl;
     if (!url) throw new Error("Upload sticker lên Zalo thất bại.");
-    const stickerUrl = url.endsWith(".webp") ? url : `${url}.webp`;
+    let stickerUrl = url;
+    try {
+      const parsed = new URL(url);
+      if (!parsed.pathname.endsWith(".webp") && !parsed.search) stickerUrl = `${url}.webp`;
+    } catch {
+      stickerUrl = url.endsWith(".webp") ? url : `${url}.webp`;
+    }
     await ctx.api.sendCustomSticker(ctx.message, stickerUrl, stickerUrl, width, height, 0);
   } finally {
     await deleteFile(input);

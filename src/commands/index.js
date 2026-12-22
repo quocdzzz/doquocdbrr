@@ -9,14 +9,16 @@ import { sendMessageFromSQL } from "../chat-style/chat-style.js";
 import { helpCommand, menuCommand, cmdCommand } from "./help.js";
 import { adminCommand } from "./admin.js";
 import { mybotCommand } from "./mybot.js";
-import { getManagerCommandConfig } from "../manager-bot/runtime.js";
+import { getManagerCommandConfig, isManagerCommandAllowed } from "../manager-bot/runtime.js";
 import { myaccCommand } from "./myacc.js";
 import { handleShopChat } from "./chat.js";
 import { replyCommand, getReplySettings, replyEnabled } from "./reply.js";
 import { stickerCommand, zaloStickerCommand } from "./sticker.js";
 import { joinCommand, autoJoinCommand } from "./join.js";
+import { autoOutCommand } from "./auto-out.js";
+import { autoVideoCommand } from "./auto-video.js";
 import { autoDownloadCommand } from "./auto-download.js";
-import { prServiceCommand, welcomePmCommand } from "./pr.js";
+import { prServiceCommand, prDmCommand } from "./pr.js";
 import { listGroupsCommand } from "./groups.js";
 import { autoJoinFromMessage } from "../services/auto-join.js";
 import { reactOk, startClock } from "../services/reactions.js";
@@ -25,14 +27,33 @@ import { autoDownloadFromMessage } from "../services/auto-download.js";
 import { shutdown, isStopping } from "../services/shutdown.js";
 import { runAntis } from "../services/anti.js";
 import { readConfig, updateConfig } from "../utils/io-json.js";
+import { store as managerBotStore } from "../manager-bot/store.js";
 import { formatDurationVN, currentRamMB } from "../utils/system-info.js";
 import { allApis, getMainApi } from "../services/bots.js";
 import { groupToggleCommand, antiLinkCommand, muteCommand, unmuteCommand } from "./group-settings.js";
 import { angryDeleteCommand } from "../services/angry-delete.js";
 import {
   geminiCommand, geminiImageCommand, gptCommand, simsimiCommand, kikiCommand,
-  googleCommand, googleNewsCommand, googleAiSearchCommand, translateCommand, voiceCommand,
+  googleCommand, googleNewsCommand, googleAiSearchCommand, translateCommand, voiceCommand, taoNhacCommand as lyriaMusicCommand,
 } from "./ai.js";
+import { giaiBaiTapCommand, isWaitingDocx, handlePendingDocxMessage, recordRecentFileMessage } from "./giaibaitap.js";
+import { handleAquaVideoConfirmation, isConfirmingAquaVideo, taoVideoCommand } from "./ai-video.js";
+import {
+  chonModelCommand,
+  duyetMauCommand,
+  handleTokenPackageChoice,
+  handleVideoModelChoice,
+  handleVideoTemplateFallbackChoice,
+  isConfirmingVideoTemplateFallback,
+  isPickingTokenPackage,
+  isPickingVideoModel,
+  mauCommand,
+  napTokenCommand,
+  promptMauCommand,
+  taoVdTheoMauCommand,
+} from "./video-template.js";
+import { taoNhacCommand, isPickingVoice, handleVoiceChoice } from "./ai-music.js";
+import { antigravityCommand } from "./antigravity.js";
 import {
   upLocalCommand, donateCommand, cardCommand, qrCardCommand, detailCommand, zaloInfoCommand,
   speedtestCommand, benchmarkCommand, topChatCommand, clockCommand, createQrCommand,
@@ -44,7 +65,7 @@ import {
   calendarCommand, weatherCommand, countryCommand, lotteryCommand, goldPriceCommand,
   fuelPriceCommand, currencyCommand, stockCommand, cryptoCommand, interestCommand,
   trafficFineCommand, simCommand, simFengShuiCommand, appraiseCommand, checkDomainCommand,
-  checkIpCommand, checkVirusCommand, shopeeCommand, cellphoneCommand, lqmCommand,
+  checkIpCommand, checkVirusCommand, checkFbCommand, shopeeCommand, cellphoneCommand, lqmCommand,
   lolCommand, tarotCommand, jokeCommand, loveLinkCommand, matchmakingCommand, socialCommand,
 } from "./info.js";
 import {
@@ -71,6 +92,7 @@ import {
   handleActiveWordGame,
 } from "./games-word.js";
 import { EXTRA_GAME_COMMANDS, handleActiveExtraGames } from "./games-extra/index.js";
+import { addCookieCommand, addFakeUidCommand, updateFakeCommand } from "./fb-fake.js";
 
 /**
  * role: who may run it ("user" | "admin" | "owner"). mainOnly: only on the main bot, not on rented bots,
@@ -86,10 +108,13 @@ export const COMMANDS = {
   // These also work on rented bots, where the renter is the admin.
   sticker: { run: stickerCommand, cat: "tool", cooldown: 10, role: "user", short: "stk", aliases: ["stk", "cstk"], usage: "{p}sticker (reply ảnh/video)", desc: "Tạo sticker từ ảnh, video, gif" },
   stkzalo: { run: zaloStickerCommand, cat: "tool", cooldown: 5, role: "user", short: "stkz", aliases: ["stkz", "stickerzalo"], usage: "{p}stkzalo <từ khoá|id>", desc: "Gửi sticker Zalo" },
+  themcookie: { run: addCookieCommand, cat: "tool", cooldown: 3, role: "user", adminOrBotOnGroup: true, aliases: ["addcookie", "cookieclone"], usage: "{p}themcookie <u_user=...; xs=... | UID|PASS|2FA|Cookie | list>", desc: "Lưu & quản lý cookie clone Facebook" },
+  themuid: { run: addFakeUidCommand, cat: "tool", cooldown: 5, role: "user", adminOrBotOnGroup: true, aliases: ["adduid", "uidfake"], usage: "{p}themuid <UID hoặc Link Facebook>", desc: "Lấy & lưu avatar, bìa, tên, biệt danh, tiểu sử cần fake" },
+  capnhatfake: { run: updateFakeCommand, cat: "tool", cooldown: 10, role: "user", adminOrBotOnGroup: true, aliases: ["updatefake", "batdaucapnhat"], usage: "{p}capnhatfake", desc: "Cập nhật avatar, bìa, tên, biệt danh, tiểu sử lên clone đã lưu" },
 
   // --- AI, Tìm kiếm, Dịch & Giọng nói ---
   gemini: { run: geminiCommand, cat: "ai", cooldown: 5, role: "user", short: "gem", aliases: ["gem"], usage: "{p}gemini <câu hỏi>", desc: "Hỏi đáp AI Gemini (hỗ trợ reply ảnh)" },
-  geminiimage: { run: geminiImageCommand, cat: "ai", cooldown: 15, role: "user", short: "gimg", aliases: ["gimg", "ve"], usage: "{p}geminiimage <mô tả>", desc: "Vẽ ảnh bằng Gemini AI" },
+  geminiimage: { run: geminiImageCommand, cat: "ai", cooldown: 15, role: "user", short: "gimg", aliases: ["gimg", "ve", "anhai"], usage: "{p}geminiimage <mô tả> (hỗ trợ reply ảnh)", desc: "Vẽ & chỉnh sửa ảnh chân thật bằng Gemini Pro Image" },
   gpt: { run: gptCommand, cat: "ai", cooldown: 5, role: "user", usage: "{p}gpt <câu hỏi>", desc: "Hỏi đáp AI GPT" },
   simsimi: { run: simsimiCommand, cat: "ai", cooldown: 3, role: "user", usage: "{p}simsimi <nội dung>", desc: "Trò chuyện vui với SimSimi" },
   kiki: { run: kikiCommand, cat: "ai", cooldown: 3, role: "user", usage: "{p}kiki <câu hỏi>", desc: "Trợ lý hỏi nhanh Kiki" },
@@ -97,7 +122,17 @@ export const COMMANDS = {
   googlenews: { run: googleNewsCommand, cat: "ai", cooldown: 8, role: "user", short: "gn", aliases: ["gn", "gnews"], usage: "{p}googlenews [chủ đề]", desc: "Đọc tin tức Google News mới nhất" },
   googleaisearch: { run: googleAiSearchCommand, cat: "ai", cooldown: 8, role: "user", short: "gai", aliases: ["gai"], usage: "{p}googleaisearch <câu hỏi>", desc: "Tìm kiếm & tổng hợp bằng AI" },
   dich: { run: translateCommand, cat: "ai", cooldown: 3, role: "user", aliases: ["tr"], usage: "{p}dich [ngôn ngữ] <văn bản>", desc: "Dịch đa ngôn ngữ (hỗ trợ reply)" },
-  voice: { run: voiceCommand, cat: "ai", cooldown: 6, role: "user", usage: "{p}voice [vi|en] <văn bản>", desc: "Chuyển văn bản thành giọng nói" },
+  voice: { run: voiceCommand, cat: "ai", cooldown: 6, role: "user", aliases: ["giongnoi", "doc"], usage: "{p}voice [nam|nu|vi|en] <văn bản>", desc: "Đọc văn bản bằng giọng AI Pro (Gemini TTS)" },
+  lyria: { run: lyriaMusicCommand, cat: "ai", cooldown: 20, role: "user", aliases: ["nhaclyria", "lyriamusic"], usage: "{p}lyria <mô tả bản nhạc>", desc: "Sáng tác nhạc AI bằng Gemini Lyria" },
+  giaibaitap: { run: giaiBaiTapCommand, cat: "ai", cooldown: 10, role: "user", short: "gbt", aliases: ["gbt", "giaiword", "giaifile"], usage: "{p}giaibaitap (mọi loại file: docx/pdf/xlsx/pptx/ảnh/audio/code | nội dung)", desc: "Giải bài tập mọi định dạng file & đủ 4 dạng câu hỏi, giải thích chi tiết chuẩn 100%" },
+  taovideo: { run: taoVideoCommand, cat: "ai", cooldown: 20, role: "user", short: "tvd", aliases: ["tvd", "taovd", "aivideo", "videoai", "videonhac", "mvai"], usage: "{p}taovideo <mô tả phong cách, bố cục, cảnh vật, nhân vật...> (reply ảnh hoặc file mp3)", desc: "Tạo video AI tự nhập phong cách/bố cục, từ ảnh hoặc khớp nhạc MP3" },
+  mau: { run: mauCommand, cat: "ai", cooldown: 3, role: "user", usage: "{p}mau [add|remove <số>|list] <link | reply video/file mẫu>", desc: "Thêm, xoá và xem danh sách video mẫu (Mẫu 1, Mẫu 2...)" },
+  promptmau: { run: promptMauCommand, cat: "ai", cooldown: 3, role: "user", aliases: ["promptchung", "pmau"], usage: "{p}promptmau <mô tả | off>", desc: "Nhập Prompt chung khi tạo video theo mẫu" },
+  taovdtheomau: { run: taoVdTheoMauCommand, cat: "ai", cooldown: 5, role: "user", usage: "{p}taovdtheomau [số mẫu] [prompt] (reply ảnh nhân vật)", desc: "Tạo video ghép nhân vật theo video mẫu đã chọn (1 lần miễn phí, sau đó cần Admin duyệt)" },
+  chonmodel: { run: chonModelCommand, cat: "ai", cooldown: 3, role: "user", aliases: ["modelmau", "model", "setmodel"], usage: "{p}chonmodel [số | mã model | default]", desc: "Xem và chọn model AI dùng cho lệnh ^taovdtheomau" },
+  duyetmau: { run: duyetMauCommand, cat: "admin", cooldown: 2, role: "admin", aliases: ["pheduyetmau", "duyetvd", "capquyenmau"], usage: "{p}duyetmau [@tag|uid|reply] | remove @tag | list", desc: "Phê duyệt tài khoản dùng tiếp lệnh ^mau & ^taovdtheomau" },
+  naptoken: { run: napTokenCommand, cat: "ai", cooldown: 3, role: "user", aliases: ["token", "sodu", "naptien"], usage: "{p}naptoken [1-4]", desc: "Xem số dư năng lượng & chọn gói nạp tạo video AI" },
+  taonhac: { run: taoNhacCommand, cat: "ai", cooldown: 20, role: "user", short: "tn", aliases: ["tn", "suno", "nhacai", "aimusic", "sangtac"], usage: "{p}taonhac <phong cách - lời bài hát | mô tả bài hát>", desc: "Tạo nhạc AI có lời & giai điệu giống Suno.com" },
 
   // --- Tiện ích Zalo, Hệ thống & Media ---
   uplocal: { run: upLocalCommand, cat: "tool", role: "admin", usage: "{p}uplocal <nhóm> [link]", desc: "Lưu ảnh/video/sticker vào kho local" },
@@ -147,6 +182,7 @@ export const COMMANDS = {
   checkdomain: { run: checkDomainCommand, cat: "info", cooldown: 6, role: "user", short: "cdom", aliases: ["cdom"], usage: "{p}checkdomain <tên miền>", desc: "Kiểm tra DNS & RDAP tên miền" },
   checkip: { run: checkIpCommand, cat: "info", cooldown: 5, role: "user", short: "cip", aliases: ["cip"], usage: "{p}checkip <IP|domain>", desc: "Tra vị trí địa lý & nhà mạng IP" },
   checkvirus: { run: checkVirusCommand, cat: "info", cooldown: 8, role: "user", short: "cvir", aliases: ["cvir"], usage: "{p}checkvirus <link>", desc: "Kiểm tra link độc hại (URLhaus/VT)" },
+  checkfb: { run: checkFbCommand, cat: "info", cooldown: 5, role: "user", adminOrBotOnGroup: true, short: "cfb", aliases: ["cfb", "checklive", "livefb", "fbcheck"], usage: "{p}checkfb <UID|link> | watch | unwatch | list", desc: "Kiểm tra & theo dõi tài khoản Facebook live/die" },
   shopee: { run: shopeeCommand, cat: "info", cooldown: 3, role: "user", short: "shp", aliases: ["shp"], usage: "{p}shopee <tên sản phẩm>", desc: "Tìm nhanh sản phẩm Shopee / Mall" },
   cellphone: { run: cellphoneCommand, cat: "info", cooldown: 5, role: "user", short: "cps", aliases: ["cps"], usage: "{p}cellphone <tên máy>", desc: "Tra giá điện thoại/laptop CellphoneS" },
   lienquanmobile: { run: lqmCommand, cat: "info", cooldown: 3, role: "user", short: "lqm", aliases: ["lqm"], usage: "{p}lienquanmobile [tướng]", desc: "Tra thông tin tướng Liên Quân Mobile" },
@@ -161,9 +197,9 @@ export const COMMANDS = {
   image: { run: imageSearchCommand, cat: "media", cooldown: 6, role: "user", short: "img", aliases: ["img"], usage: "{p}image <từ khoá>", desc: "Tìm và gửi ảnh theo từ khoá" },
   pinterest: { run: pinterestCommand, cat: "media", cooldown: 6, role: "user", short: "pin", aliases: ["pin"], usage: "{p}pinterest <từ khoá>", desc: "Tìm ảnh Pinterest theo từ khoá" },
   pexelsimage: { run: pexelsImageCommand, cat: "media", cooldown: 6, role: "user", short: "pex", aliases: ["pex"], usage: "{p}pexelsimage <từ khoá>", desc: "Tìm ảnh đẹp chất lượng cao" },
-  girl: { run: (ctx) => sfwPhotoCommand(ctx, "girl", "🌸 Ảnh Girl", "vietnamese ao dai portrait"), cat: "media", cooldown: 6, role: "user", usage: "{p}girl", desc: "Gửi ảnh đẹp ngẫu nhiên (SFW)" },
-  boy: { run: (ctx) => sfwPhotoCommand(ctx, "boy", "✨ Ảnh Boy", "asian male fashion portrait"), cat: "media", cooldown: 6, role: "user", usage: "{p}boy", desc: "Gửi ảnh nam đẹp ngẫu nhiên" },
-  cosplay: { run: (ctx) => sfwPhotoCommand(ctx, "cosplay", "🎭 Ảnh Cosplay", "anime cosplay convention"), cat: "media", cooldown: 6, role: "user", usage: "{p}cosplay", desc: "Gửi ảnh Cosplay ngẫu nhiên (SFW)" },
+  girl: { run: (ctx) => sfwPhotoCommand(ctx, "girl", "🌸 Ảnh Girl", "gái xinh việt nam"), cat: "media", cooldown: 6, role: "user", usage: "{p}girl", desc: "Gửi ảnh đẹp ngẫu nhiên (SFW)" },
+  boy: { run: (ctx) => sfwPhotoCommand(ctx, "boy", "✨ Ảnh Boy", "trai đẹp việt nam"), cat: "media", cooldown: 6, role: "user", usage: "{p}boy", desc: "Gửi ảnh nam đẹp ngẫu nhiên" },
+  cosplay: { run: (ctx) => sfwPhotoCommand(ctx, "cosplay", "🎭 Ảnh Cosplay", "cosplay anime girl"), cat: "media", cooldown: 6, role: "user", usage: "{p}cosplay", desc: "Gửi ảnh Cosplay ngẫu nhiên (SFW)" },
   anime: { run: (ctx) => sfwPhotoCommand(ctx, "anime", "✨ Ảnh Anime", "anime illustration"), cat: "media", cooldown: 6, role: "user", usage: "{p}anime", desc: "Gửi ảnh Anime ngẫu nhiên" },
   vdboy: { run: (ctx) => sfwVideoCommand(ctx, "vdboy", "🎬 Video Boy", "trai đẹp việt nam"), cat: "media", cooldown: 8, role: "user", usage: "{p}vdboy [từ khoá]", desc: "Tìm & gửi video Boy đẹp trên TikTok" },
   vdgirl: { run: (ctx) => sfwVideoCommand(ctx, "vdgirl", "🎬 Video Girl", "gái xinh việt nam"), cat: "media", cooldown: 8, role: "user", usage: "{p}vdgirl [từ khoá]", desc: "Tìm & gửi video Girl xinh trên TikTok (SFW)" },
@@ -247,10 +283,12 @@ export const COMMANDS = {
   reply: { run: replyCommand, cat: "admin", role: "admin", mainOnly: true, usage: "{p}reply on|off", desc: "Bot tự trò chuyện tin nhắn thường (Gemini)" },
   join: { run: joinCommand, cat: "admin", role: "admin", usage: "{p}join <link>", desc: "Cho bot vào nhóm" },
   autojoin: { run: autoJoinCommand, cat: "admin", role: "admin", short: "ajoin", aliases: ["ajoin"], usage: "{p}autojoin on|off [all]", desc: "Tự vào link nhóm được gửi" },
+  autoout: { run: autoOutCommand, cat: "admin", role: "admin", short: "aout", aliases: ["aout", "outkhoachat", "autoleave"], usage: "{p}autoout on|off|check|list|days <n>", desc: "Tự động rời nhóm khóa nhắn tin quá 7 ngày" },
+  autovideo: { run: autoVideoCommand, cat: "admin", role: "admin", short: "autovd", aliases: ["autovd", "autochill", "vidtudong", "chucngay"], usage: "{p}autovideo on|off|all on|test|show", desc: "Tự gửi video chill/gái xinh & lời chúc sáng/trưa/tối/khuya (giờ VN)" },
   autodown: { run: autoDownloadCommand, cat: "tool", cooldown: 4, role: "user", short: "adown", aliases: ["autodownload", "adown"], usage: "{p}autodown on|off [all] | <link>", desc: "Tự động tải video/ảnh TikTok, FB, IG, X, CapCut..." },
   prs: { run: prServiceCommand, cat: "admin", role: "admin", aliases: ["prservice"], usage: "{p}prs help", desc: "Gửi tin PR định kỳ" },
   lgr: { run: listGroupsCommand, cat: "admin", role: "owner", aliases: ["listgroups"], usage: "{p}lgr [tên] | load | add|remove <số>", desc: "Danh sách nhóm, danh sách trắng PR" },
-  pr: { run: welcomePmCommand, cat: "admin", role: "admin", aliases: ["prservices"], usage: "{p}pr help", desc: "Nhắn riêng người mới vào nhóm" },
+  pr: { run: prDmCommand, cat: "admin", role: "admin", aliases: ["prservices", "prdm", "prrieng"], usage: "{p}pr help", desc: "Gửi riêng từng người trong các nhóm theo nội dung prs" },
   // Group switches, also on rented bots (the renter is admin there).
   welcome: { run: (ctx) => groupToggleCommand(ctx, "welcome"), cat: "admin", role: "admin", usage: "{p}welcome on|off", desc: "Ảnh chào mừng thành viên mới" },
   bye: { run: (ctx) => groupToggleCommand(ctx, "bye"), cat: "admin", role: "admin", usage: "{p}bye on|off", desc: "Ảnh tạm biệt thành viên rời nhóm" },
@@ -259,43 +297,58 @@ export const COMMANDS = {
   blockimg: { run: (ctx) => groupToggleCommand(ctx, "blockimg"), cat: "admin", role: "admin", usage: "{p}blockimg on|off", desc: "Ảnh thông báo block thành viên" },
   antilink: { run: antiLinkCommand, cat: "admin", role: "admin", short: "alink", aliases: ["alink"], usage: "{p}antilink on|off|add|remove|list", desc: "Xóa link, chặn người spam link" },
   antispam: { run: (ctx) => groupToggleCommand(ctx, "antispam"), cat: "admin", role: "admin", short: "aspam", aliases: ["aspam"], usage: "{p}antispam on|off", desc: "Chống spam tin nhắn" },
+  antibot: { run: (ctx) => groupToggleCommand(ctx, "antibot"), cat: "admin", role: "admin", short: "abot", aliases: ["abot"], usage: "{p}antibot on|off", desc: "Chống bot khác vào nhóm / tự động trả lời" },
   mute: { run: muteCommand, cat: "admin", role: "admin", aliases: ["câm", "cam", "nín", "nin", "im", "khóamõm", "khoamom"], usage: "{p}mute @tag [thời gian] [lý do] | list", desc: "Cấm chat (tự xóa tin nhắn thành viên trong nhóm)" },
   unmute: { run: unmuteCommand, cat: "admin", role: "admin", aliases: ["gỡcâm", "gocam", "mởmõm", "momom", "hếtcâm", "hetcam", "boim", "bỏim", "gỡim", "goim", "sủa", "sua", "hót", "hot", "nói", "noi", "meomeo"], usage: "{p}unmute @tag | all", desc: "Gỡ cấm chat cho thành viên trong nhóm" },
   angrydel: { run: angryDeleteCommand, cat: "admin", role: "owner", short: "adel", aliases: ["adel", "xoagian", "angrydelete"], usage: "{p}angrydel on|off", desc: "Thả icon tức giận 😡 tự xóa/thu hồi tin nhắn" },
-  admin: { run: adminCommand, cat: "admin", role: "owner", mainOnly: true, usage: "{p}admin list|add|remove|leader|cao", desc: "Quản lý admin, admin cấp cao, leader" },
+  admin: { run: adminCommand, cat: "admin", role: "owner", usage: "{p}admin list|add|remove|leader|cao", desc: "Quản lý admin, admin cấp cao, leader" },
   // Acts on whichever bot account received it (rented bots too).
   myacc: { run: myaccCommand, cat: "admin", role: "owner", usage: "{p}myacc", desc: "Quản lý tài khoản bot: tên, avatar, bạn bè, nhóm, cài đặt" },
   // run.bat starts the process again after it exits.
   bot: { run: botCommand, cat: "admin", role: "admin", usage: "{p}bot on|off|off group|privatebot|nameserver|rs", desc: "Bật/tắt bot, đổi tên bot, khởi động lại" },
+  icl: { run: antigravityCommand, cat: "admin", role: "owner", mainOnly: true, aliases: ["antigravity", "agy", "fixbot"], usage: "{p}icl <yêu cầu> | -c | status | stop", desc: "Chạy Antigravity CLI full quyền để sửa lỗi trực tiếp" },
 };
 
 /** Commands this person may use on this bot, with their names. */
 export function visibleCommands(ctx, { minRole = "user", maxRole = ctx.role } = {}) {
+  const botId = ctx.api.getBotId?.();
   return Object.entries(COMMANDS)
-    .filter(([, c]) => (!c.mainOnly || ctx.api.botConfig.isMain) && ROLE_RANK[c.role] >= ROLE_RANK[minRole] && ROLE_RANK[c.role] <= ROLE_RANK[maxRole])
+    .filter(([name, c]) => (!c.mainOnly || ctx.api.botConfig.isMain) && isManagerCommandAllowed(botId, name) && ROLE_RANK[c.role] >= ROLE_RANK[minRole] && ROLE_RANK[c.role] <= ROLE_RANK[maxRole])
     .map(([name, c]) => ({ name, ...c, usage: c.usage.replaceAll("{p}", ctx.prefix) }));
+}
+
+export function resolveCommandName(rawName) {
+  const key = String(rawName || "").trim().toLowerCase();
+  return BY_NAME.get(key)?.name || key;
 }
 
 for (const [name, cmd] of Object.entries(COMMANDS)) cmd.name = name;
 const BY_NAME = new Map(Object.entries(COMMANDS).flatMap(([name, cmd]) => [[name, cmd], ...(cmd.aliases || []).map((a) => [a, cmd])]));
 const ROLE_RANK = { user: 0, admin: 1, owner: 2 };
 
+async function isMainRootAdmin(api, uid) {
+  const id = String(uid);
+  const mainApi = getMainApi();
+  let cfgOwnerId = "";
+  try {
+    cfgOwnerId = String(readConfig()?.ownerId || "");
+  } catch {}
+  const mainOwnerId = String(mainApi?.botConfig?.ownerId || cfgOwnerId || "");
+  const mainBotId = String(api.apiManager?.idBotMainWithBot || mainApi?.getBotId?.() || "");
+  if ((mainOwnerId && id === mainOwnerId) || (mainBotId && id === mainBotId)) return true;
+  return (await isLeader(id)) || (await isHighAdmin(id));
+}
+
 async function roleOf(api, uid) {
   const id = String(uid);
   // The bot account itself stays a leader too, next to the config ownerId.
   if (id === String(api.botConfig.ownerId || "") || (api.botConfig.ownerIsSelf && id === String(api.getBotId()))) return "owner";
   if (!api.botConfig.isMain) {
-    const mainApi = getMainApi();
-    let cfgOwnerId = "";
-    try {
-      cfgOwnerId = String(readConfig()?.ownerId || "");
-    } catch {}
-    const mainOwnerId = String(mainApi?.botConfig?.ownerId || cfgOwnerId || "");
-    const mainBotId = String(api.apiManager?.idBotMainWithBot || mainApi?.getBotId?.() || "");
-    if ((mainOwnerId && id === mainOwnerId) || (mainBotId && id === mainBotId)) return "owner";
+    const childOwnerId = String(api.apiManager?.ownerId || api.botConfig?.ownerId || "");
+    const childRec = childOwnerId ? managerBotStore.get(childOwnerId) : null;
+    if (Array.isArray(childRec?.leaders) && childRec.leaders.some((l) => String(l.uid) === id)) return "owner";
   }
-  if (await isLeader(id)) return "owner"; // added with "!admin leader @tag"
-  if (await isHighAdmin(id)) return "owner"; // "!admin cao @tag": all commands, not a leader
+  if (await isMainRootAdmin(api, id)) return "owner"; // main owner, main bot, "!admin leader", "!admin cao"
   if (await isAdmin(id)) return "admin";
   return "user";
 }
@@ -308,7 +361,7 @@ export async function handleMessage(api, message) {
   const prefix = noPrefix ? "" : rawPrefix;
   const raw = cleanInvisible(getContent(message)).trim();
   // When the bot account is the owner, its own typed commands (and bare music/tiktok picks) count; everything else it sends is ignored.
-  if (message.isSelf && !(api.botConfig.ownerIsSelf && ((!noPrefix && raw.startsWith(prefix)) || (noPrefix && raw) || /^prefix(\s|$)/i.test(raw) || isPickingMusic(api, message, raw) || isPickingTikTok(api, message, raw)))) return;
+  if (message.isSelf && !(api.botConfig.ownerIsSelf && ((!noPrefix && raw.startsWith(prefix)) || (noPrefix && raw) || /^!?prefix(\s|$)/i.test(raw) || isPickingMusic(api, message, raw) || isPickingVoice(api, message, raw) || isPickingTikTok(api, message, raw)))) return;
   // An echo of something the bot itself sent (PR text, notices) is not the leader typing a command.
   if (message.isSelf && api.sentRecently?.(getContent(message))) return;
   // Antilink / antispam first: a deleted message or blocked sender gets no command, chat or auto-join.
@@ -317,29 +370,77 @@ export async function handleMessage(api, message) {
     const handled = await runAntis(api, message, (uid) => roleOf(api, uid)).catch((error) => console.error("[Anti]", error));
     if (handled) return;
   }
-  if (!message.isSelf) autoJoinFromMessage(api, message).catch((error) => console.error("[AutoJoin]", error));
+  if (!message.isSelf) {
+    autoJoinFromMessage(api, message).catch((error) => console.error("[AutoJoin]", error));
+    recordRecentFileMessage(message);
+  }
   // "prefix ." or "!prefix .": works without the prefix, so a forgotten prefix can still be changed.
   const words = cleanInvisible(removeMention(message)).trim().split(/\r?\n/)[0].split(/\s+/);
-  if ([`${prefix}prefix`, "prefix"].includes(words[0].toLowerCase())) return prefixCommand(api, message, rawPrefix, words.slice(1));
+  const firstWordLower = words[0].toLowerCase();
+  let isPrefixCmd = [`${prefix}prefix`, "prefix"].includes(firstWordLower);
+  if (!isPrefixCmd && noPrefix) {
+    let cfgPrefix = "";
+    try {
+      cfgPrefix = readConfig()?.prefix || "";
+    } catch {}
+    isPrefixCmd = [`${cfgPrefix}prefix`, "!prefix"].includes(firstWordLower);
+  }
+  if (isPrefixCmd) {
+    if (!api.botConfig.isMain && !isManagerCommandAllowed(api.getBotId(), "prefix") && !(await isMainRootAdmin(api, String(message.data.uidFrom)))) return;
+    return prefixCommand(api, message, rawPrefix, words.slice(1));
+  }
   if (!noPrefix && !raw.startsWith(prefix)) return chatWithoutCommand(api, message, raw);
   if (noPrefix && !raw) return chatWithoutCommand(api, message, raw);
 
   const body = raw.slice(prefix.length).trim();
   // Arguments come from the text without @mentions, so "congtien @Tên Dài 50k" still gives ["50k"].
-  const firstLine = cleanInvisible(removeMention(message)).trim().slice(prefix.length).trim().split(/\r?\n/)[0].trim();
-  const [name = "", ...args] = firstLine.split(/\s+/);
-  const command = BY_NAME.get(name.toLowerCase());
+  let firstLine = cleanInvisible(removeMention(message)).trim().slice(prefix.length).trim().split(/\r?\n/)[0].trim();
+  let [name = "", ...args] = firstLine.split(/\s+/);
+  let command = BY_NAME.get(name.toLowerCase());
+  if (noPrefix && !command) {
+    let cfgPrefix = "";
+    try {
+      cfgPrefix = readConfig()?.prefix || "";
+    } catch {}
+    const candidates = [...new Set([cfgPrefix, "!"].filter((p) => p && p.toLowerCase() !== "none"))];
+    for (const p of candidates) {
+      if (!firstLine.startsWith(p)) continue;
+      const stripped = firstLine.slice(p.length).trim();
+      const [altName = "", ...altArgs] = stripped.split(/\s+/);
+      const altCmd = BY_NAME.get(altName.toLowerCase());
+      if (altCmd) {
+        firstLine = stripped;
+        name = altName;
+        args = altArgs;
+        command = altCmd;
+        break;
+      }
+    }
+  }
   if (noPrefix && !command) return chatWithoutCommand(api, message, raw);
   const isBotOn = command?.name === "bot" && (args[0] || "").toLowerCase() === "on";
   // !bot on|off: where the bot answers; quiet otherwise (admins always pass, "bot on" reopens a closed group).
   if (!(await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom)), isBotOn))) return;
   if (!noPrefix && !body && !message.isSelf) return barePrefix(api, message, prefix);
   if (!command || (command.mainOnly && !api.botConfig.isMain)) return;
-  const cmdCfg = getManagerCommandConfig(api.getBotId());
-  if (cmdCfg.notAllowedCommand.includes(command.name) || cmdCfg.notAllowedCommand.includes(name.toLowerCase())) return;
+  if (!isManagerCommandAllowed(api.getBotId(), command.name, name) && !(await isMainRootAdmin(api, String(message.data.uidFrom)))) return;
 
   const ctx = await buildContext(api, message, { prefix, args, rest: body.slice(name.length).trim(), body, aliasCommand: name });
   if (ROLE_RANK[ctx.role] < ROLE_RANK[command.role]) return ctx.fail("Bạn không có quyền dùng lệnh này.");
+  if (command.adminOrBotOnGroup && !ctx.isAdmin) {
+    const group = ctx.isGroup ? await getGroupSettings(api, String(message.threadId)) : null;
+    if (!group || group.activeBot !== true || group.botOffGroup) {
+      return ctx.fail("Lệnh này chỉ admin dùng được hoặc khi admin đã bật bot on trong nhóm.");
+    }
+  }
+
+  const CUSTOM_HELP_COMMANDS = new Set([
+    "help", "taonhac", "taovideo", "autovideo", "nongtrai", "pr", "topup",
+  ]);
+  if (!CUSTOM_HELP_COMMANDS.has(command.name) && /^(?:help|huongdan|hd|\?)$/i.test(ctx.rest.trim())) {
+    await reactOk(api, message);
+    return ctx.ok(formatCommandHelp(command, prefix));
+  }
 
   // Like the old botzalo: when taken; used again too soon -> CLOCK countdown, then it runs.
   const key = `${api.getBotId()}:${ctx.uid}:${command.name}`;
@@ -384,6 +485,23 @@ async function buildContext(api, message, { prefix, args, rest, body, aliasComma
   };
 }
 
+export function formatCommandHelp(command, prefix = "!") {
+  const p = !prefix || prefix.toLowerCase() === "none" ? "" : prefix;
+  const usage = String(command.usage || `{p}${command.name}`).replace(/\{p\}/g, p);
+  const aliases = [...new Set([command.short, ...(command.aliases || [])].filter(Boolean))]
+    .map((a) => `${p}${a}`)
+    .join(", ");
+  const roleLabel = command.role === "owner" ? "Chủ bot" : command.role === "admin" ? "Admin" : "Thành viên";
+  const lines = [
+    `📖 HƯỚNG DẪN LỆNH: ${p}${command.name}`,
+    `• Mô tả: ${command.desc || "Chưa có mô tả"}`,
+    `• Cách dùng: ${usage}`,
+    ...(aliases ? [`• Tên gọi khác: ${aliases}`] : []),
+    `• Nhóm: ${command.cat || "other"} | Quyền: ${roleLabel} | Hồi chiêu: ${command.cooldown || 0}s`,
+  ];
+  return lines.join("\n");
+}
+
 async function runSafely(ctx, name, fn) {
   try {
     await fn();
@@ -416,24 +534,39 @@ async function barePrefix(api, message, p) {
   await sendMessageFromSQL(api, message, { success: false, message: lines.join("\n") }, false, 30000);
 }
 
-/** "prefix": show it. "prefix <mới>" (leader, main bot): save to config.json and apply to every running bot. */
+/** "prefix": show it. "prefix <mới>" (owner/leader on main bot or child bot): save and apply. */
 async function prefixCommand(api, message, prefix, args) {
   const ctx = await buildContext(api, message, { prefix, args, rest: args.join(" "), body: "" });
   if (!(await botAllowed(api, message, ctx.role))) return;
   await reactOk(api, message);
-  if (!args.length) return ctx.ok(`Prefix hiện tại của bot là: ${prefix}\nĐổi: prefix <prefix mới> (vd: prefix .)`);
-  if (!ctx.isOwner || !api.botConfig.isMain) return ctx.fail("Chỉ leader bot chính được đổi prefix.");
+  if (!args.length) return ctx.ok(`Prefix hiện tại của bot là: ${prefix}\nĐổi: prefix <prefix mới> (vd: prefix . hoặc prefix none)`);
+  if (!ctx.isOwner) return ctx.fail("Chỉ chủ bot / leader mới được đổi prefix.");
   if (args.length > 1) return ctx.fail("Prefix không được chứa khoảng trắng!");
-  const [next] = args;
+  const next = args[0].toLowerCase() === "none" ? "none" : args[0];
+  if (!api.botConfig.isMain) {
+    const childOwnerId = api.apiManager?.ownerId || api.botConfig?.ownerId;
+    const rec = childOwnerId ? managerBotStore.get(childOwnerId) : null;
+    if (rec) {
+      rec.prefix = next;
+      managerBotStore.markDirty();
+      managerBotStore.saveOrThrow();
+    }
+    api.botConfig.prefix = next;
+    const cfg = api.apiManager?.getDataConfig?.();
+    if (cfg) cfg.prefix = next;
+    return ctx.ok(`Áp dụng thay đổi thành công!\nPrefix mới của bot con là: ${next}\nVí dụ: ${next === "none" ? "help" : `${next}help`}`);
+  }
   try {
     updateConfig({ prefix: next });
   } catch (error) {
     console.error("[Prefix]", error);
     return ctx.fail("Đã xảy ra lỗi khi thay đổi prefix!");
   }
-  // Rented bots copy the main prefix at login (services/bots.js), so update the running ones too.
-  for (const bot of allApis()) bot.botConfig.prefix = next;
-  return ctx.ok(`Áp dụng thay đổi thành công!\nPrefix mới là: ${next}\nVí dụ: ${next}help`);
+  // Rented bots copy the main prefix at login (services/bots.js), so update the running ones too (keep child bots' own prefix).
+  for (const bot of allApis()) {
+    if (bot.botConfig.isMain || !bot.apiManager) bot.botConfig.prefix = next;
+  }
+  return ctx.ok(`Áp dụng thay đổi thành công!\nPrefix mới là: ${next}\nVí dụ: ${next === "none" ? "help" : `${next}help`}`);
 }
 
 const botSettingsKey = (api) => `bot:${api.getBotId()}`;
@@ -467,14 +600,14 @@ async function botCommand(ctx) {
     }
     const on = action === "on";
     await updateGroupSettings(ctx.api, threadId, { activeBot: on, botOffGroup: false });
-    const caption = `Đã ${on ? "kích hoạt" : "vô hiệu hóa"} tương tác với bot trong nhóm này.`;
+    const caption = `Đã ${on ? "bật" : "tắt"} tương tác với bot trong nhóm này.`;
     return on ? ctx.ok(caption) : ctx.fail(caption);
   }
   if (action === "privatebot") {
     const settings = await getSetting(botSettingsKey(ctx.api), {});
     const on = sub ? sub === "on" : Boolean(settings.privateOff);
     await setSetting(botSettingsKey(ctx.api), { ...settings, privateOff: !on });
-    const caption = `Đã ${on ? "kích hoạt" : "vô hiệu hóa"} tương tác lệnh trong tin nhắn riêng tư với tất cả người dùng.`;
+    const caption = `Đã ${on ? "bật" : "tắt"} dùng lệnh trong tin nhắn riêng cho tất cả người dùng.`;
     return on ? ctx.ok(caption) : ctx.fail(caption);
   }
   if (action === "nameserver") {
@@ -487,17 +620,17 @@ async function botCommand(ctx) {
   }
   if (!["rs", "restart"].includes(action)) {
     return ctx.ok([
-      "Hướng dẫn:",
-      `Đổi tên hiện đầu tin nhắn: ${p}bot nameserver <tên>`,
-      `Bật|tắt tương tác bot với thành viên: ${p}bot on|off`,
-      `Tắt hoàn toàn bot trong nhóm, chỉ bot on mới bật lại: ${p}bot off group`,
-      `Bật|tắt tương tác tin nhắn riêng: ${p}bot privatebot on|off`,
-      `Khởi động lại bot nhanh (không ảnh): ${p}bot rs [lý do]`,
+      "Hướng dẫn lệnh bot:",
+      `• Đổi tên hiển thị đầu tin nhắn: ${p}bot nameserver <tên>`,
+      `• Bật hoặc tắt bot với thành viên: ${p}bot on|off`,
+      `• Tắt hẳn bot trong nhóm (dùng bot on để bật lại): ${p}bot off group`,
+      `• Bật hoặc tắt lệnh trong tin nhắn riêng: ${p}bot privatebot on|off`,
+      `• Khởi động lại bot nhanh: ${p}bot rs [lý do]`,
     ].join("\n"));
   }
   // A restart stops the whole process, rented bots included: admins/leaders of the main bot only.
   if (!ctx.isAdmin || !ctx.api.botConfig.isMain) return ctx.fail("Chỉ admin bot chính được khởi động lại bot.");
-  if (isStopping()) return ctx.fail("Hệ thống đang trong quá trình khởi động lại, vui lòng chờ giây lát...");
+  if (isStopping()) return ctx.fail("Bot đang khởi động lại, chờ một chút...");
 
   const reason = String(ctx.rest || "").replace(/^\S+\s*/, "").trim();
   const uptimeStr = formatDurationVN(process.uptime());
@@ -506,10 +639,10 @@ async function botCommand(ctx) {
   const commandCount = Object.keys(COMMANDS).length;
 
   const caption = [
-    "🔄 Đang khởi động lại bot...",
-    `• Người thực hiện: ${ctx.name || ctx.uid}`,
-    ...(reason ? [`• Lý do: ${reason}`] : []),
-    `• Uptime: ${uptimeStr} | RAM: ${ramMB} MB | ${botCount} bot`,
+    "Bot đang khởi động lại...",
+    `Người yêu cầu: ${ctx.name || ctx.uid}`,
+    ...(reason ? [`Lý do: ${reason}`] : []),
+    `Đã chạy: ${uptimeStr} | RAM: ${ramMB} MB | ${botCount} bot`,
   ].join("\n");
 
   const notice = {
@@ -550,17 +683,60 @@ function quotedBotText(api, message) {
  * chit-chat unless the message replies to the bot.
  */
 async function chatWithoutCommand(api, message, raw) {
+  if (!api.botConfig.isMain && getManagerCommandConfig(api.getBotId()).blockAll) return;
   const isGroup = message.type === MessageType.GroupMessage;
   // Auto Download, music & TikTok choices: works on both main & rented bots.
   if (raw && isPickingMusic(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
     const mCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
     return runSafely(mCtx, "soundcloud", () => handleMusicChoice(mCtx, raw));
   }
+  if (raw && isPickingVoice(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
+    const vCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
+    return runSafely(vCtx, "taonhac", () => handleVoiceChoice(vCtx, raw));
+  }
   if (raw && isPickingTikTok(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
     const tCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
     return runSafely(tCtx, "tiktok", () => handleTikTokChoice(tCtx, raw));
   }
+  if (raw && isConfirmingVideoTemplateFallback(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
+    const vtCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
+    return runSafely(vtCtx, "taovdtheomau", () => handleVideoTemplateFallbackChoice(vtCtx, raw));
+  }
+  if (raw && isConfirmingAquaVideo(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
+    const avCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
+    return runSafely(avCtx, "taovideo", () => handleAquaVideoConfirmation(avCtx, raw));
+  }
+  if (raw && isPickingTokenPackage(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
+    const ntCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
+    return runSafely(ntCtx, "naptoken", () => handleTokenPackageChoice(ntCtx, raw));
+  }
+  if (raw && isPickingVideoModel(api, message, raw) && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
+    const vmCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw, body: raw });
+    return runSafely(vmCtx, "chonmodel", () => handleVideoModelChoice(vmCtx, raw));
+  }
   if (!message.isSelf && (await botAllowed(api, message, await roleOf(api, String(message.data.uidFrom))))) {
+    const botId = String(api.getBotId?.() || "");
+    const mentionsBot = Array.isArray(message.data?.mentions) && message.data.mentions.some((m) => String(m?.uid || "") === botId);
+    if (mentionsBot) {
+      const prefix = api.botConfig.prefix && api.botConfig.prefix.toLowerCase() !== "none" ? api.botConfig.prefix : "!";
+      const cleaned = cleanInvisible(removeMention(message)).trim();
+      const withoutPrefix = cleaned.startsWith(prefix) ? cleaned.slice(prefix.length).trim() : cleaned.replace(/^!/, "").trim();
+      const [cmdWord = "", ...restWords] = withoutPrefix.split(/\s+/);
+      if (["giaibaitap", "gbt", "giaiword", "giaifile"].includes(cmdWord.toLowerCase())) {
+        const gCtx = await buildContext(api, message, {
+          prefix,
+          args: restWords,
+          rest: withoutPrefix.slice(cmdWord.length).trim(),
+          body: withoutPrefix,
+          aliasCommand: cmdWord.toLowerCase(),
+        });
+        return runSafely(gCtx, cmdWord.toLowerCase(), () => giaiBaiTapCommand(gCtx));
+      }
+    }
+    if (isWaitingDocx(message)) {
+      const dCtx = await buildContext(api, message, { prefix: api.botConfig.prefix || "!", args: [], rest: raw || "", body: raw || "" });
+      if (await runSafely(dCtx, "giaibaitap", () => handlePendingDocxMessage(dCtx))) return;
+    }
     if (await autoDownloadFromMessage(api, message).catch((error) => { console.error("[AutoDown]", error); return false; })) return;
     // Direct prefix-free minigame & multiplayer room replies (thamgia, batdau, mo, tai 50k, noitu, caro, chess, etc.)
     if (raw) {

@@ -5,7 +5,7 @@ import { createHelpImage } from "../utils/help-canvas.js";
 import { createMenuImage } from "../utils/menu-canvas.js";
 import { visibleCommands } from "./index.js";
 
-const ROLE_NAMES = { user: "Tất Cả Người Dùng", admin: "Quản Trị Bot", owner: "Bot Leader (Chủ Bot)" };
+const ROLE_NAMES = { user: "Tất cả người dùng", admin: "Quản trị bot", owner: "Chủ bot (Leader)" };
 const PER_PAGE = 10;
 const HELP_PER_IMAGE = 24;
 const CAT_LABELS = {

@@ -1,5 +1,3 @@
-import { logMessageToFile } from "../../utils/io-json.js";
-
 export const GroupEventType = {
   JOIN_REQUEST: 0,
   JOIN: 1,
@@ -45,8 +43,9 @@ export function initializeGroupEvent(data, type, appContext) {
       const danhSach = members.map((member) => `${member.dName} - ${member.id}`).join("\n");
       tempNotification += `\nDanh Sách Member Trong Sự Kiện:\n${danhSach}`;
     }
+    let logText = "";
     if (TEMP_NOTIFICATION !== tempNotification) {
-      logMessageToFile(appContext.uid, tempNotification, "group");
+      logText = tempNotification;
       TEMP_NOTIFICATION = tempNotification;
     }
     if (baseData.updateMembers) {
@@ -54,11 +53,12 @@ export function initializeGroupEvent(data, type, appContext) {
         type,
         data: baseData,
         threadId,
+        logText,
         isSelf:
           baseData.updateMembers.some((member) => member.id === appContext.uid) || baseData.sourceId === appContext.uid,
       };
     } else {
-      return { type, data: baseData, threadId, isSelf: false };
+      return { type, data: baseData, threadId, logText, isSelf: false };
     }
   }
 }

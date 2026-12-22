@@ -1,7 +1,8 @@
 import dns from "node:dns/promises";
 import crypto from "node:crypto";
 import { readConfig } from "../utils/io-json.js";
-import { assertSafeUrl, fetchJson, fetchText, isPrivateIp, pick, sendRemoteImage, stripHtml } from "../services/net-safe.js";
+import { assertSafeUrl, extractQuotedText, fetchJson, fetchText, isPrivateIp, pick, sendRemoteImage, stripHtml } from "../services/net-safe.js";
+import { addFbWatch, extractFbTargets, formatFbElapsed, formatFbTimestamp, getFbWatchList, removeFbWatch } from "../services/fb-watch.js";
 
 // --- Exact Vietnamese Lunar Calendar converter (Ho Ngoc Duc algorithm, UTC+7) ---
 const PI = Math.PI;
@@ -135,26 +136,45 @@ const WMO_VI = {
 /** !thoitiet <thành phố> */
 export async function weatherCommand(ctx) {
   const city = ctx.rest.trim() || "Ho Chi Minh";
-  const geo = await fetchJson(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=vi&format=json`,
-    { timeoutMs: 12_000 },
-  );
-  const place = geo?.results?.[0];
-  if (!place) return ctx.fail(`Không tìm thấy địa điểm "${city}".`);
-  const data = await fetchJson(
-    `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`,
-    { timeoutMs: 12_000 },
-  );
-  const cur = data.current;
-  const days = (data.daily?.time || []).map(
-    (d, i) => `  • ${d}: ${data.daily.temperature_2m_min[i]}°C – ${data.daily.temperature_2m_max[i]}°C (mưa ${data.daily.precipitation_probability_max[i] ?? 0}%)`,
+  try {
+    const geo = await fetchJson(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=vi&format=json`,
+      { timeoutMs: 10_000 },
+    );
+    const place = geo?.results?.[0];
+    if (place) {
+      const data = await fetchJson(
+        `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3`,
+        { timeoutMs: 10_000 },
+      );
+      const cur = data.current;
+      const days = (data.daily?.time || []).map(
+        (d, i) => `  • ${d}: ${data.daily.temperature_2m_min[i]}°C – ${data.daily.temperature_2m_max[i]}°C (mưa ${data.daily.precipitation_probability_max[i] ?? 0}%)`,
+      );
+      return ctx.ok([
+        `🌤️ THỜI TIẾT: ${place.name}${place.country ? `, ${place.country}` : ""}`,
+        `• Hiện tại: ${cur.temperature_2m}°C (cảm giác ${cur.apparent_temperature}°C)`,
+        `• Trạng thái: ${WMO_VI[cur.weather_code] || "Có mây"}`,
+        `• Độ ẩm: ${cur.relative_humidity_2m}% | Gió: ${cur.wind_speed_10m} km/h`,
+        `📆 Dự báo 3 ngày tới:\n${days.join("\n")}`,
+      ].join("\n"));
+    }
+  } catch {}
+  // Fallback to wttr.in when open-meteo times out
+  const wttr = await fetchJson(`https://wttr.in/${encodeURIComponent(city)}?format=j1`, { timeoutMs: 10_000 }).catch(() => null);
+  const cur = wttr?.current_condition?.[0];
+  if (!cur) return ctx.fail(`Không tìm thấy thời tiết cho "${city}".`);
+  const area = wttr.nearest_area?.[0]?.areaName?.[0]?.value || city;
+  const country = wttr.nearest_area?.[0]?.country?.[0]?.value || "";
+  const days = (wttr.weather || []).slice(0, 3).map(
+    (d) => `  • ${d.date}: ${d.mintempC}°C – ${d.maxtempC}°C`,
   );
   return ctx.ok([
-    `🌤️ THỜI TIẾT: ${place.name}${place.country ? `, ${place.country}` : ""}`,
-    `• Hiện tại: ${cur.temperature_2m}°C (cảm giác ${cur.apparent_temperature}°C)`,
-    `• Trạng thái: ${WMO_VI[cur.weather_code] || "Có mây"}`,
-    `• Độ ẩm: ${cur.relative_humidity_2m}% | Gió: ${cur.wind_speed_10m} km/h`,
-    `📆 Dự báo 3 ngày tới:\n${days.join("\n")}`,
+    `🌤️ THỜI TIẾT: ${area}${country ? `, ${country}` : ""}`,
+    `• Hiện tại: ${cur.temp_C}°C (cảm giác ${cur.FeelsLikeC}°C)`,
+    `• Trạng thái: ${cur.lang_vi?.[0]?.value || cur.weatherDesc?.[0]?.value || "Có mây"}`,
+    `• Độ ẩm: ${cur.humidity}% | Gió: ${cur.windspeedKmph} km/h`,
+    ...(days.length ? [`📆 Dự báo 3 ngày tới:\n${days.join("\n")}`] : []),
   ].join("\n"));
 }
 
@@ -206,7 +226,31 @@ export async function lotteryCommand(ctx) {
 /** !giavang */
 export async function goldPriceCommand(ctx) {
   try {
-    const xml = await fetchText("https://sjc.com.vn/xml/tygiavang.xml", { timeoutMs: 12_000 });
+    const html = await fetchText("https://webgia.com/gia-vang/sjc/", {
+      timeoutMs: 10_000,
+      headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36" },
+    });
+    const rows = [];
+    for (const m of html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)) {
+      const cells = [...m[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)]
+        .map((c) => stripHtml(c[1]))
+        .filter(Boolean);
+      if (cells.length >= 3 && /sjc|vàng|nhẫn/i.test(cells.slice(0, -2).join(" "))) {
+        const sell = cells.at(-1);
+        const buy = cells.at(-2);
+        const name = cells.at(-3);
+        if (/[\d.,]+/.test(buy) && /[\d.,]+/.test(sell)) {
+          rows.push(`• ${name}: Mua ${buy} | Bán ${sell}`);
+        }
+      }
+      if (rows.length >= 8) break;
+    }
+    if (rows.length) {
+      return ctx.ok(`🥇 GIÁ VÀNG SJC HÔM NAY\nĐơn vị: nghìn đồng/lượng\n\n${rows.join("\n")}`);
+    }
+  } catch {}
+  try {
+    const xml = await fetchText("https://sjc.com.vn/xml/tygiavang.xml", { timeoutMs: 10_000 });
     const updated = /updated="([^"]+)"/.exec(xml)?.[1] || "";
     const rows = [];
     const itemRe = /<item\s+buy="([^"]+)"\s+sell="([^"]+)"\s+type="([^"]+)"/g;
@@ -270,13 +314,14 @@ export async function currencyCommand(ctx) {
 /** !cophieu <mã CK> (vd: VNM.VN, FPT.VN, AAPL, TSLA) */
 export async function stockCommand(ctx) {
   let symbol = (ctx.args[0] || "FPT.VN").toUpperCase();
+  const yhHeaders = { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36" };
   const data = await fetchJson(
     `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`,
-    { timeoutMs: 12_000 },
+    { timeoutMs: 12_000, headers: yhHeaders },
   ).catch(async () => {
     if (!symbol.includes(".")) {
       symbol = `${symbol}.VN`;
-      return fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`, { timeoutMs: 12_000 });
+      return fetchJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`, { timeoutMs: 12_000, headers: yhHeaders });
     }
     throw new Error(`Không tìm thấy mã cổ phiếu "${symbol}".`);
   });
@@ -546,6 +591,161 @@ export async function checkVirusCommand(ctx) {
     return ctx.ok(`⚠️ CẢNH BÁO MÃ ĐỘC (URLhaus)\n• URL: ${url.href}\n• Mối đe dọa: ${uh.threat || "Malware"}\n• Trạng thái: ${uh.url_status}`);
   }
   return ctx.ok(`🛡️ KIỂM TRA AN TOÀN: ${url.hostname}\n• CSDL URLhaus: Không nằm trong danh sách mã độc.\n(Cài đặt "virustotal": { "apiKey": "..." } trong config.json để quét sâu 70+ hãng diệt virus.)`);
+}
+
+function formatSingleFbResult(r) {
+  const now = r.checkedAt || Date.now();
+  const statusText =
+    r.status === "live"
+      ? "🟢 LIVE (Đang hoạt động)"
+      : r.status === "die"
+        ? "🔴 DIE (Đã khóa hoặc không tồn tại)"
+        : `🟡 Không xác định (${r.reason})`;
+  const timeLines = [];
+  if (r.status === "live") {
+    const liveSince = r.liveAt || r.statusSince || now;
+    const elapsed = now > liveSince ? ` (đã live ${formatFbElapsed(liveSince, now)})` : "";
+    timeLines.push(`• Thời gian Live: ${formatFbTimestamp(liveSince)}${elapsed}`);
+    if (r.dieAt) {
+      timeLines.push(`• Thời gian Die gần nhất: ${formatFbTimestamp(r.dieAt)}`);
+    }
+  } else if (r.status === "die") {
+    const dieSince = r.dieAt || r.statusSince || now;
+    const elapsed = now > dieSince ? ` (đã die ${formatFbElapsed(dieSince, now)})` : "";
+    timeLines.push(`• Thời gian Die: ${formatFbTimestamp(dieSince)}${elapsed}`);
+    if (r.liveAt) {
+      timeLines.push(`• Thời gian Live gần nhất: ${formatFbTimestamp(r.liveAt)}`);
+    }
+  } else {
+    if (r.liveAt) timeLines.push(`• Thời gian Live gần nhất: ${formatFbTimestamp(r.liveAt)}`);
+    if (r.dieAt) timeLines.push(`• Thời gian Die gần nhất: ${formatFbTimestamp(r.dieAt)}`);
+  }
+  return [
+    "📘 CHECK LIVE/DIE FACEBOOK",
+    `• Tài khoản: ${r.label}${r.title ? ` (${r.title})` : ""}`,
+    `• Trạng thái: ${statusText}`,
+    ...timeLines,
+    `• Kiểm tra lúc: ${formatFbTimestamp(now)}`,
+    `• Liên kết: ${r.url}`,
+  ].join("\n");
+}
+
+async function sendFbSingleReply(ctx, result, text) {
+  if (result.avatar) {
+    try {
+      await sendRemoteImage(ctx, result.avatar, text);
+      return;
+    } catch {}
+  }
+  return ctx.ok(text);
+}
+
+async function checkAndWatchFb(ctx, targets, multiTitle) {
+  const results = await addFbWatch(ctx.api, {
+    targets,
+    threadId: ctx.message.threadId,
+    threadType: ctx.message.type,
+    addedBy: ctx.uid,
+  });
+  if (results.length === 1) {
+    const r = results[0];
+    const text = `${formatSingleFbResult(r)}\n• Theo dõi 24/24: 🔔 Đang bật (tự báo khi đổi Live/Die)`;
+    return sendFbSingleReply(ctx, r, text);
+  }
+  return ctx.ok(formatMultiFbResult(multiTitle, results));
+}
+
+function formatMultiFbResult(title, results) {
+  const liveCount = results.filter((r) => r.status === "live").length;
+  const dieCount = results.filter((r) => r.status === "die").length;
+  const unknownCount = results.length - liveCount - dieCount;
+  return [
+    `${title} (${results.length} tài khoản)`,
+    `• 🟢 Live: ${liveCount} | 🔴 Die: ${dieCount}${unknownCount ? ` | 🟡 Chưa rõ: ${unknownCount}` : ""}`,
+    ...results.map((r) => {
+      const now = r.checkedAt || Date.now();
+      if (r.status === "live") {
+        const since = r.liveAt || r.statusSince || now;
+        const dur = now > since ? ` (${formatFbElapsed(since, now)})` : "";
+        return `🟢 LIVE | ${r.label}${r.title ? ` (${r.title})` : ""} — Live: ${formatFbTimestamp(since)}${dur}`;
+      }
+      if (r.status === "die") {
+        const since = r.dieAt || r.statusSince || now;
+        const dur = now > since ? ` (${formatFbElapsed(since, now)})` : "";
+        return `🔴 DIE | ${r.label} — Die: ${formatFbTimestamp(since)}${dur}`;
+      }
+      return `🟡 CHƯA RÕ | ${r.label} (${r.reason})`;
+    }),
+  ].join("\n");
+}
+
+/** !checkfb <UID|link FB ...> | watch | unwatch | list */
+export async function checkFbCommand(ctx) {
+  const p = ctx.prefix;
+  const sub = (ctx.args[0] || "").toLowerCase();
+
+  if (sub === "list" || sub === "watchlist") {
+    const all = await getFbWatchList(ctx.api);
+    const tid = String(ctx.message.threadId);
+    const mine = all.filter((item) => item.threadId === tid);
+    if (!mine.length) {
+      return ctx.ok(`Chưa có tài khoản Facebook nào đang theo dõi ở đây.\nThêm bằng: ${p}checkfb watch <UID hoặc link>`);
+    }
+    const now = Date.now();
+    const lines = [
+      `🔔 ĐANG THEO DÕI FACEBOOK (${mine.length})`,
+      ...mine.map((item, idx) => {
+        const icon = item.lastStatus === "live" ? "🟢 LIVE" : item.lastStatus === "die" ? "🔴 DIE" : "🟡 CHƯA RÕ";
+        const since = item.lastStatus === "live"
+          ? (item.liveAt || item.statusSince || item.updatedAt)
+          : item.lastStatus === "die"
+            ? (item.dieAt || item.statusSince || item.updatedAt)
+            : null;
+        const timeInfo = since ? ` — ${formatFbTimestamp(since)} (${formatFbElapsed(since, now)})` : "";
+        return `${idx + 1}. ${icon} | ${item.label}${item.title ? ` (${item.title})` : ""}${timeInfo}`;
+      }),
+      `Gỡ theo dõi: ${p}checkfb unwatch <UID|link|all>`,
+    ];
+    return ctx.ok(lines.join("\n"));
+  }
+
+  if (sub === "watch" || sub === "theodoi" || sub === "add") {
+    const rest = ctx.rest.replace(new RegExp(`^\\s*${sub}\\b`, "i"), "").trim() || extractQuotedText(ctx);
+    const targets = extractFbTargets(rest);
+    if (!targets.length) {
+      return ctx.fail(`Dùng: ${p}checkfb watch <UID hoặc link Facebook> (tối đa 20 tài khoản)`);
+    }
+    return checkAndWatchFb(ctx, targets, "🔔 ĐÃ BẬT THEO DÕI 24/24 FACEBOOK");
+  }
+
+  if (sub === "unwatch" || sub === "xoa" || sub === "stop" || sub === "del") {
+    const rest = ctx.rest.replace(new RegExp(`^\\s*${sub}\\b`, "i"), "").trim();
+    if (!rest) {
+      return ctx.fail(`Dùng: ${p}checkfb unwatch <UID|link|all>`);
+    }
+    const removed = await removeFbWatch(ctx.api, { rawInput: rest, threadId: ctx.message.threadId });
+    return removed
+      ? ctx.ok(`Đã gỡ ${removed} tài khoản khỏi danh sách theo dõi Facebook.`)
+      : ctx.fail("Không tìm thấy tài khoản nào khớp trong danh sách theo dõi của cuộc trò chuyện này.");
+  }
+
+  const rawInput = (ctx.rest || extractQuotedText(ctx) || "").trim();
+  if (!rawInput) {
+    return ctx.fail(
+      [
+        `Dùng: ${p}checkfb <UID hoặc link Facebook> (check ngay & tự theo dõi 24/24)`,
+        `• Xem danh sách đang theo dõi: ${p}checkfb list`,
+        `• Tắt theo dõi: ${p}checkfb unwatch <UID|link|all>`,
+      ].join("\n")
+    );
+  }
+
+  const targets = extractFbTargets(rawInput);
+  if (!targets.length) {
+    return ctx.fail(`Không nhận diện được UID hoặc link Facebook hợp lệ.\nVí dụ: ${p}checkfb 100000000000001`);
+  }
+
+  return checkAndWatchFb(ctx, targets, "📘 CHECK & THEO DÕI 24/24 FACEBOOK");
 }
 
 /** !shopee <từ khoá> */

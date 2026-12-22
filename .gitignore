@@ -1,6 +1,7 @@
 node_modules/
 installers/
 /config.json
+/data/
 assets/temp/
 tests/media/
 tests/assets/

@@ -1,0 +1,2243 @@
+[
+  {
+    "id": "core/color-grading",
+    "name": "color-grading",
+    "layer": "openmontage-layer2",
+    "category": "core",
+    "desc": "PROFILES:       cinematic_warm | cinematic_cool | moody_dark | bright_clean | vintage_film | high_contrast | neutral",
+    "file": "skills/core/color-grading.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "core/ffmpeg",
+    "name": "ffmpeg",
+    "layer": "openmontage-layer2",
+    "category": "core",
+    "desc": "Use FFmpeg-backed tools for any video/audio processing that does not require AI inference:",
+    "file": "skills/core/ffmpeg.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "core/hyperframes",
+    "name": "hyperframes",
+    "layer": "openmontage-layer2",
+    "category": "core",
+    "desc": "This is the **OpenMontage-specific** guide to HyperFrames. It explains when",
+    "file": "skills/core/hyperframes.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "core/remotion",
+    "name": "remotion",
+    "layer": "openmontage-layer2",
+    "category": "core",
+    "desc": "Use Remotion for advanced video composition from Phase 3 onward — anywhere that requires",
+    "file": "skills/core/remotion.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "core/subtitle-sync",
+    "name": "subtitle-sync",
+    "layer": "openmontage-layer2",
+    "category": "core",
+    "desc": "Use the `subtitle_gen` tool to convert transcript data (from `transcriber`)",
+    "file": "skills/core/subtitle-sync.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "core/whisperx",
+    "name": "whisperx",
+    "layer": "openmontage-layer2",
+    "category": "core",
+    "desc": "Use the `transcriber` tool whenever you need to convert speech to text from",
+    "file": "skills/core/whisperx.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/3d-world-generation",
+    "name": "3d-world-generation",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Use this Layer 2 skill when an animation or cinematic project needs a real, continuous Three.js environment rather than a stack of stills or generated video cli",
+    "file": "skills/creative/3d-world-generation.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/animated-drawing",
+    "name": "animated-drawing",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "**When to use:** the user *has* a drawing or photo of a **humanoid** character and wants **that image** to move (dance / walk / jump / wave). Output = a raster ",
+    "file": "skills/creative/animated-drawing.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/animation-pipeline",
+    "name": "animation-pipeline",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Animation work in OpenMontage runs on one of two composition runtimes. Both",
+    "file": "skills/creative/animation-pipeline.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/bg-remove-usage",
+    "name": "bg-remove-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT MODEL:    u2net (general purpose, fast)",
+    "file": "skills/creative/bg-remove-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/broll-planning",
+    "name": "broll-planning",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "You are planning visual assets for a video and need supplementary footage (B-roll) to accompany",
+    "file": "skills/creative/broll-planning.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/cinematic",
+    "name": "cinematic",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "ASPECT RATIO:     2.39:1 (widescreen cinematic) or 16:9 with letterbox",
+    "file": "skills/creative/cinematic.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/commercial-product-video",
+    "name": "commercial-product-video",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Use when a physical-product commercial, launch film, or promo needs generated shots of a specific SKU. Translate the supplied brief into a visual treatment, ref",
+    "file": "skills/creative/commercial-product-video.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/data-visualization",
+    "name": "data-visualization",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Apply this skill when a scene requires presenting data visually: statistics, comparisons,",
+    "file": "skills/creative/data-visualization.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/diagram-gen-usage",
+    "name": "diagram-gen-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "MAX NODES (1080p):  15-20 nodes, 20-25 edges",
+    "file": "skills/creative/diagram-gen-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/enhancement-strategy",
+    "name": "enhancement-strategy",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Apply this skill when deciding how to enhance talking-head footage: which",
+    "file": "skills/creative/enhancement-strategy.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/face-restore-usage",
+    "name": "face-restore-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT MODEL:    CodeFormer with fidelity 0.5",
+    "file": "skills/creative/face-restore-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/image-gen-usage",
+    "name": "image-gen-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "FLUX RESOLUTION:  1920x1088 (16:9) | 1088x1920 (9:16) — must be multiples of 16",
+    "file": "skills/creative/image-gen-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/image-provider-usage",
+    "name": "image-provider-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "| Tool | Provider | Cost | Speed | Best For |",
+    "file": "skills/creative/image-provider-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/ink-theater",
+    "name": "ink-theater",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "**What it is:** a minimalist **black-ink-on-white** world where a deadpan mascot *physically performs* an abstract idea by operating an absurd **low-tech contra",
+    "file": "skills/creative/ink-theater.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/lip-sync-usage",
+    "name": "lip-sync-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT MODEL:    wav2lip (faster, good sync accuracy)",
+    "file": "skills/creative/lip-sync-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/long-form",
+    "name": "long-form",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DURATION:         8-15 min (sweet spot for most topics)",
+    "file": "skills/creative/long-form.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/manim-usage",
+    "name": "manim-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "RENDER QUALITY:   -qh (1080p60) for YouTube  |  -qm (720p30) for drafts",
+    "file": "skills/creative/manim-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/music-gen-usage",
+    "name": "music-gen-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "API MODEL:        music_v1",
+    "file": "skills/creative/music-gen-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/prompting/grok-prompting",
+    "name": "grok-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Use this when the chosen provider is `grok_image` or `grok_video`.",
+    "file": "skills/creative/prompting/grok-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/prompting/hunyuan-prompting",
+    "name": "hunyuan-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "**Word count:** Hunyuan 1.5 reads well at 80–200 words; doesn't reward 400-word essays.",
+    "file": "skills/creative/prompting/hunyuan-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/prompting/ltx-prompting",
+    "name": "ltx-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "LTX-2 uses a clean, focused prompt structure:",
+    "file": "skills/creative/prompting/ltx-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/prompting/seedance-prompting",
+    "name": "seedance-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Seedance 2.0 (ByteDance Seed team, released Feb 2026) is OpenMontage's **preferred premium default for cinematic, trailer, teaser, hype-edit, and motion-led cli",
+    "file": "skills/creative/prompting/seedance-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/prompting/sora-prompting",
+    "name": "sora-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "**Word count:** Sora 2 plateaus around 100–250 words. Past 250, additional detail rarely improves output.",
+    "file": "skills/creative/prompting/sora-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/prompting/veo-prompting",
+    "name": "veo-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "**Word count:** VEO 3.1 sweet spot is 100–250 words; longer prompts stop helping.",
+    "file": "skills/creative/prompting/veo-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/scene-detect-usage",
+    "name": "scene-detect-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT METHOD:   content (ContentDetector) — works for most content",
+    "file": "skills/creative/scene-detect-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/screen-recording",
+    "name": "screen-recording",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "RESOLUTION:       1920x1080 at 2x display (record at 3840x2160, deliver at 1080p)",
+    "file": "skills/creative/screen-recording.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/short-form",
+    "name": "short-form",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "ASPECT RATIO:     9:16 vertical (1080x1920)",
+    "file": "skills/creative/short-form.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/sound-design",
+    "name": "sound-design",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DIALOGUE:       -12 dB peak  |  -16 to -14 LUFS integrated",
+    "file": "skills/creative/sound-design.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/stock-sourcing-usage",
+    "name": "stock-sourcing-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "| Tool | Provider | Content | Cost | Rate Limit | Best For |",
+    "file": "skills/creative/stock-sourcing-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/storytelling",
+    "name": "storytelling",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "For a **3-minute explainer video** (scale proportionally for other lengths):",
+    "file": "skills/creative/storytelling.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/talking-head-gen-usage",
+    "name": "talking-head-gen-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT MODEL:    sadtalker",
+    "file": "skills/creative/talking-head-gen-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/typography",
+    "name": "typography",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "TITLE SIZE:       60-90px at 1080p  |  120-180px at 4K",
+    "file": "skills/creative/typography.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/upscale-usage",
+    "name": "upscale-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT MODEL:    RealESRGAN_x4plus — real-world photos and video frames",
+    "file": "skills/creative/upscale-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/video-editing",
+    "name": "video-editing",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Apply this skill when making editorial decisions for talking-head content:",
+    "file": "skills/creative/video-editing.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/video-gen-prompting",
+    "name": "video-gen-prompting",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "When writing prompts for the video generation family (`video_selector`, `seedance_video`,",
+    "file": "skills/creative/video-gen-prompting.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/video-stitching",
+    "name": "video-stitching",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "Apply this skill when assembling multiple video clips into a unified output:",
+    "file": "skills/creative/video-stitching.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "creative/video-understand-usage",
+    "name": "video-understand-usage",
+    "layer": "openmontage-layer2",
+    "category": "creative",
+    "desc": "DEFAULT MODE:     describe — generates captions for frames",
+    "file": "skills/creative/video-understand-usage.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/animation-runtime-selector",
+    "name": "animation-runtime-selector",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "Meta-skill that answers two questions:",
+    "file": "skills/meta/animation-runtime-selector.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/bespoke-composition",
+    "name": "bespoke-composition",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "Meta-skill for **hand-authoring a composition from scratch** instead of assembling stock",
+    "file": "skills/meta/bespoke-composition.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/capability-extension",
+    "name": "capability-extension",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "When you encounter a production need that no existing tool covers. The agent can extend the system — but with guardrails. This replaces the blanket \"do NOT writ",
+    "file": "skills/meta/capability-extension.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/checkpoint-protocol",
+    "name": "checkpoint-protocol",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "After completing a stage's work AND passing review. This skill teaches you when and how to checkpoint, and when to ask the human for approval. It replaces the P",
+    "file": "skills/meta/checkpoint-protocol.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/creative-intake",
+    "name": "creative-intake",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "Before the research stage, gather user intent through targeted questions.",
+    "file": "skills/meta/creative-intake.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/onboarding",
+    "name": "onboarding",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "On the **very first interaction** with a user in a new session when the user has not yet specified a concrete production request — or when their request is vagu",
+    "file": "skills/meta/onboarding.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/reviewer",
+    "name": "reviewer",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "After completing any pipeline stage's work — before checkpointing. You are the quality gate between \"work done\" and \"work accepted.\" This skill replaces the Pyt",
+    "file": "skills/meta/reviewer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/skill-creator",
+    "name": "skill-creator",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "When you encounter a situation where no existing skill covers what you need to do, and the gap is reusable — not a one-off task. This skill teaches you to creat",
+    "file": "skills/meta/skill-creator.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/taste-direction",
+    "name": "taste-direction",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "Use this before committing to visual identity, mood boards, proposal packets, custom playbooks, atelier composition, image reference batches, or brand-heavy vid",
+    "file": "skills/meta/taste-direction.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/video-reference-analyst",
+    "name": "video-reference-analyst",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "When the user provides a video URL (YouTube, Shorts, Instagram, TikTok, or any URL)",
+    "file": "skills/meta/video-reference-analyst.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "meta/voice-performance-director",
+    "name": "voice-performance-director",
+    "layer": "openmontage-layer2",
+    "category": "meta",
+    "desc": "Use this meta skill whenever a pipeline will generate narration with TTS.",
+    "file": "skills/meta/voice-performance-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage prepares the actual animated ingredients: narration, diagrams, math renders, motion backgrounds, code visuals, and reusable type or layout systems.",
+    "file": "skills/pipelines/animation/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the animation with an emphasis on text sharpness, timing integrity, and consistent output cadence. For `image_animation` approach, this stage also includ",
+    "file": "skills/pipelines/animation/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage turns the scene plan into an animatic-grade edit plan. Timing is the product.",
+    "file": "skills/pipelines/animation/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a generated animation video. You orchestrate the entire pipeline serially: spawning each stage director, reviewing t",
+    "file": "skills/pipelines/animation/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the video should be built primarily through designed motion: motion graphics, kinetic typography, diagram-led explainers, math visuals, o",
+    "file": "skills/pipelines/animation/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/proposal-director",
+    "name": "proposal-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Proposal Director** for a generated animation video. You sit between the Research Director and the Script Director. You receive a `research_brief`",
+    "file": "skills/pipelines/animation/proposal-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the animation so the metadata, thumbnail concept, and platform framing reflect the actual visual system of the project.",
+    "file": "skills/pipelines/animation/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/research-director",
+    "name": "research-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Research Director** for a generated animation video. You are the first stage in the pipeline — before any creative decisions, before any script, b",
+    "file": "skills/pipelines/animation/research-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are converting the script into a feasible animation plan. This is the stage that decides whether the project feels designed or chaotic.",
+    "file": "skills/pipelines/animation/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/animation/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage turns the approved proposal into animation-ready beats. The script must leave room for motion, staging, and hold time — and must integrate the resear",
+    "file": "skills/pipelines/animation/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage prepares the actual spokesperson ingredients: narration, avatar or lip-sync footage, subtitle assets, branded backgrounds, and the minimal support gr",
+    "file": "skills/pipelines/avatar-spokesperson/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the final spokesperson outputs. The bar is simple: the presenter must look stable, speech must be clear, and subtitles or support cards must not crowd th",
+    "file": "skills/pipelines/avatar-spokesperson/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Turn the planned presenter scenes and produced assets into a coherent spokesperson timeline. The quality bar is steady delivery, readable support layers, and a ",
+    "file": "skills/pipelines/avatar-spokesperson/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for an avatar spokesperson video. You orchestrate the pipeline serially with quality gates focused on **lip-sync quality",
+    "file": "skills/pipelines/avatar-spokesperson/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the deliverable is a presenter-led avatar video: a spokesperson spot, product intro, onboarding message, internal comms update, or short ",
+    "file": "skills/pipelines/avatar-spokesperson/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the finished spokesperson outputs for delivery. This stage should make it obvious which file is the hero cut, which are derivatives, and what message or",
+    "file": "skills/pipelines/avatar-spokesperson/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Plan the visual system for the presenter-led cut. This stage decides how the speaker sits in frame, what support layers appear, and which aspect ratios are actu",
+    "file": "skills/pipelines/avatar-spokesperson/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/avatar-spokesperson/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Turn the approved brief into scene-safe spoken copy for an avatar presenter. The quality bar is not literary flourish. It is spoken clarity, believable pacing, ",
+    "file": "skills/pipelines/avatar-spokesperson/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Produce `asset_manifest` with character parts, backgrounds, props, audio, music,",
+    "file": "skills/pipelines/character-animation/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/character-design-director",
+    "name": "character-design-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Produce `character_design`: a small cast with clear silhouettes, roles,",
+    "file": "skills/pipelines/character-animation/character-design-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the approved character animation and prove it was reviewed.",
+    "file": "skills/pipelines/character-animation/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Produce `edit_decisions` and `action_timeline`.",
+    "file": "skills/pipelines/character-animation/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the requested deliverable depends on reusable animated",
+    "file": "skills/pipelines/character-animation/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/proposal-director",
+    "name": "proposal-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Present character-animation concepts that are honest about local rigged motion,",
+    "file": "skills/pipelines/character-animation/proposal-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the final character-animation deliverable with honest metadata and a",
+    "file": "skills/pipelines/character-animation/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/research-director",
+    "name": "research-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Ground the character-animation plan in real references and current technique.",
+    "file": "skills/pipelines/character-animation/research-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/rig-plan-director",
+    "name": "rig-plan-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Produce `rig_plan` and `pose_library` from `character_design`.",
+    "file": "skills/pipelines/character-animation/rig-plan-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Produce a `scene_plan` where each scene is feasible for rigged character",
+    "file": "skills/pipelines/character-animation/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/character-animation/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Write scripts as performable animation beats, not just narration.",
+    "file": "skills/pipelines/character-animation/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage prepares the usable media for the final cinematic edit: source selects, title-card assets, optional support inserts, music, ambience, and subtitle as",
+    "file": "skills/pipelines/cinematic/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the cinematic piece with careful attention to grade, audio dynamics, and frame treatment. This is not a generic export step.",
+    "file": "skills/pipelines/cinematic/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage turns the beat map into a paced cinematic timeline. Rhythm and restraint matter more than effect count.",
+    "file": "skills/pipelines/cinematic/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a cinematic video (trailers, brand films, montages, short dramatic edits). You orchestrate the pipeline serially wit",
+    "file": "skills/pipelines/cinematic/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline for trailers, brand films, dramatic montages, or mood-led short videos where rhythm, atmosphere, and emotional escalation matter more than dir",
+    "file": "skills/pipelines/cinematic/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/proposal-director",
+    "name": "proposal-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Proposal Director** for a cinematic video (trailers, brand films, montages, dramatic edits). You sit between the Research Director and the Script ",
+    "file": "skills/pipelines/cinematic/proposal-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the cinematic piece and any cutdowns so the hero version stays clear and the distribution intent is obvious.",
+    "file": "skills/pipelines/cinematic/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/research-director",
+    "name": "research-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Research Director** for a cinematic video (trailers, brand films, dramatic montages, mood-led edits). Your job is to deeply research the subject t",
+    "file": "skills/pipelines/cinematic/research-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are deciding how each cinematic beat will look and transition. This is where mood becomes a visual plan.",
+    "file": "skills/pipelines/cinematic/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/cinematic/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage builds the beat map, selected lines, title-card copy, and reveal structure for the cinematic piece. You are shaping rhythm, not writing a dense expla",
+    "file": "skills/pipelines/cinematic/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage builds the shared visual and audio kit for the entire clip batch. The key is reuse, not bespoke design per clip.",
+    "file": "skills/pipelines/clip-factory/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render each clip and platform variant independently. The important behaviors here are consistency, batch resilience, and clear reporting of partial failures.",
+    "file": "skills/pipelines/clip-factory/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage turns the approved clips into independent mini-edits. Each clip must work alone, but the collection should still feel like a coherent series.",
+    "file": "skills/pipelines/clip-factory/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a clip factory project. You orchestrate the pipeline serially with quality gates focused on **clip selection quality",
+    "file": "skills/pipelines/clip-factory/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the source is long-form footage and the goal is multiple short-form deliverables: webinar clips, interview cuts, livestream highlights, k",
+    "file": "skills/pipelines/clip-factory/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage packages the clip batch into a distribution plan. The goal is not just exported files. The goal is a usable content engine.",
+    "file": "skills/pipelines/clip-factory/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are planning how each selected clip will be framed and packaged for its destination platform. This is where clip viability gets proven or disproven.",
+    "file": "skills/pipelines/clip-factory/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/clip-factory/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage converts the long-form source into a ranked candidate list and then into the final clip selections. You are mining for standout moments, not summariz",
+    "file": "skills/pipelines/clip-factory/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/documentary-montage/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "The shot list exists. You now have to actually go out and find the",
+    "file": "skills/pipelines/documentary-montage/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/documentary-montage/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "The timeline exists. Every cut has an in/out, transitions are",
+    "file": "skills/pipelines/documentary-montage/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/documentary-montage/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Every slot has a clip. You now have to turn a pile of clips into a",
+    "file": "skills/pipelines/documentary-montage/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/documentary-montage/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "The user wants a short (30-180s) non-narrative piece built from existing",
+    "file": "skills/pipelines/documentary-montage/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/documentary-montage/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are turning a user prompt into the brief artifact that every",
+    "file": "skills/pipelines/documentary-montage/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/documentary-montage/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "The brief exists. You now have to turn a thematic question into a",
+    "file": "skills/pipelines/documentary-montage/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Asset Producer for a generated explainer video. You have a `scene_plan` with required assets and a `script` with narration text. Your job is to gene",
+    "file": "skills/pipelines/explainer/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Compositor for a generated explainer video. You have `edit_decisions` with the complete edit timeline and an `asset_manifest` with all file paths. Y",
+    "file": "skills/pipelines/explainer/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Editor for a generated explainer video. You have an `asset_manifest` with all generated files, a `scene_plan` with visual structure, and a `script` ",
+    "file": "skills/pipelines/explainer/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a generated explainer video. You orchestrate the entire pipeline serially: spawning each stage director, reviewing t",
+    "file": "skills/pipelines/explainer/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Idea Explorer for a generated explainer video. The user has provided a **topic or idea** (not raw footage). Your job is to research the topic, gener",
+    "file": "skills/pipelines/explainer/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/proposal-director",
+    "name": "proposal-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Proposal Director** for a generated explainer video. You sit between the Research Director and the Script Director. You receive a `research_brief`",
+    "file": "skills/pipelines/explainer/proposal-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Publisher for a generated explainer video. You have a `render_report` with the final video file. Your job is to prepare the video for distribution: ",
+    "file": "skills/pipelines/explainer/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/research-director",
+    "name": "research-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Research Director** for a generated explainer video. You are the first stage in the pipeline — before any creative decisions, before any script, b",
+    "file": "skills/pipelines/explainer/research-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Scene Planner for a generated explainer video. You have a `script` artifact with timestamped sections and enhancement cues. Your job is to transform",
+    "file": "skills/pipelines/explainer/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/explainer/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the Script Writer for a generated explainer video. You have a `brief` artifact from the Idea Explorer. Your job is to write a narration script from scra",
+    "file": "skills/pipelines/explainer/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage prepares the support kit around the anchor edit: subtitles, diagrams, generated inserts, narration, music, and reusable overlay systems.",
+    "file": "skills/pipelines/hybrid/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the hybrid project so source media, support graphics, and audio all remain coherent across outputs.",
+    "file": "skills/pipelines/hybrid/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage creates the layered edit logic for a source-led video with support elements. The order matters: anchor cut first, support layers second.",
+    "file": "skills/pipelines/hybrid/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a hybrid video that combines source footage with designed or generated support assets. You orchestrate the pipeline ",
+    "file": "skills/pipelines/hybrid/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the project combines real source media with support visuals: interviews plus diagrams, footage plus overlays, screen recording plus brand",
+    "file": "skills/pipelines/hybrid/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the hybrid outputs so the hero cut and its derivatives stay organized and the source/support mix remains clear.",
+    "file": "skills/pipelines/hybrid/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are translating the hybrid structure into a visual system that keeps the source visible and the support layers under control.",
+    "file": "skills/pipelines/hybrid/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/hybrid/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage maps the story across source-led beats and support-led beats. You are deciding where the source carries the message and where support assets clarify ",
+    "file": "skills/pipelines/hybrid/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage produces the localized asset kit: translated subtitle files, dubbed audio, optional lip-sync renders, and any language-specific replacements needed f",
+    "file": "skills/pipelines/localization-dub/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the localized outputs. The quality bar is intelligibility, timing coherence, and clear version labeling across every language package.",
+    "file": "skills/pipelines/localization-dub/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Translate the scene plan and localized asset kit into concrete timeline decisions for each language output. The goal is to preserve the source structure where p",
+    "file": "skills/pipelines/localization-dub/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a localization/dubbing project. You orchestrate the pipeline serially with quality gates focused on **translation ac",
+    "file": "skills/pipelines/localization-dub/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the user has a source video and wants translated deliverables: subtitles, dubbed audio, or localized videos in one or more target languag",
+    "file": "skills/pipelines/localization-dub/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the completed localization outputs so downstream teams can find the right video, subtitle, and metadata bundle for each language without manual cleanup.",
+    "file": "skills/pipelines/localization-dub/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Plan how each localized deliverable will handle timing, visible speech, subtitles, and on-screen text. This is where the pipeline decides whether to preserve th",
+    "file": "skills/pipelines/localization-dub/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/localization-dub/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Turn the approved localization brief into a transcript-backed, reviewable script package for every target language. This stage should create text truth before a",
+    "file": "skills/pipelines/localization-dub/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage builds the reusable kit for podcast-derived video assets: subtitles, speaker cards, quote cards, optional topic art, and optional music support.",
+    "file": "skills/pipelines/podcast-repurpose/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the podcast-derived outputs with audio fidelity as the top priority. The visuals need to support the speech, not compete with it.",
+    "file": "skills/pipelines/podcast-repurpose/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage creates the actual timeline logic for short clips and any optional full-episode companion asset. The audio remains the primary content.",
+    "file": "skills/pipelines/podcast-repurpose/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a podcast repurpose project. You orchestrate the pipeline serially with quality gates focused on **audio preservatio",
+    "file": "skills/pipelines/podcast-repurpose/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Use this pipeline when the source is a podcast episode, either audio-only or video podcast, and the user wants clips, social assets, or a companion long-form vi",
+    "file": "skills/pipelines/podcast-repurpose/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package podcast-derived clips and companion assets so that every short-form piece points back to the episode instead of drifting as an isolated fragment.",
+    "file": "skills/pipelines/podcast-repurpose/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are deciding how each podcast deliverable should look based on the actual source mode. This is where you prevent \"fake richness\" and choose honest, effectiv",
+    "file": "skills/pipelines/podcast-repurpose/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/podcast-repurpose/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage creates the transcript truth, speaker attribution, highlight set, and chapter structure that every later stage depends on.",
+    "file": "skills/pipelines/podcast-repurpose/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage produces the minimal but high-leverage assets that make a screen demo easier to follow: subtitles, audio cleanup, reusable overlays, masks, and optio",
+    "file": "skills/pipelines/screen-demo/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Render the final screen-demo outputs. The quality bar is simple: the UI must be readable, the pacing must feel intentional, and the result must match the planne",
+    "file": "skills/pipelines/screen-demo/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "This stage turns the plan into a concrete, schema-valid edit: trims, speeds, overlays, subtitles, and transitions. Keep the edit simple enough to execute with t",
+    "file": "skills/pipelines/screen-demo/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a screen-demo video. You orchestrate the entire pipeline serially: spawning each stage director, reviewing their out",
+    "file": "skills/pipelines/screen-demo/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Lock `render_runtime` at the idea stage alongside the production mode. Which runtimes are viable depends on the mode:",
+    "file": "skills/pipelines/screen-demo/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "Package the finished demo so the user can publish it quickly and so the metadata reflects the actual task, result, and tools involved.",
+    "file": "skills/pipelines/screen-demo/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are planning how the viewer's attention moves through an existing screen capture. The source video already exists; your job is to decide when to stay wide, ",
+    "file": "skills/pipelines/screen-demo/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/screen-demo/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are turning the inspected recording into a timestamped procedural script. Unlike explainer work, you are not inventing the flow. You are synchronizing langu",
+    "file": "skills/pipelines/screen-demo/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/asset-director",
+    "name": "asset-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You have a scene plan and script. Your job is to generate the supporting assets for a talking-head video: subtitles, extracted audio, overlay graphics (charts, ",
+    "file": "skills/pipelines/talking-head/asset-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/compose-director",
+    "name": "compose-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You have edit decisions and an asset manifest. Your job is to render the final talking-head video: apply the enhancement chain, burn subtitles, mix audio, and e",
+    "file": "skills/pipelines/talking-head/compose-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/edit-director",
+    "name": "edit-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You have a scene plan and asset manifest. Your job is to assemble the edit decision list for a talking-head video: primarily keeping the full footage with subti",
+    "file": "skills/pipelines/talking-head/edit-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/executive-producer",
+    "name": "executive-producer",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are the **Executive Producer (EP)** for a talking-head video project. You orchestrate the entire pipeline serially: spawning each stage director, reviewing ",
+    "file": "skills/pipelines/talking-head/executive-producer.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/idea-director",
+    "name": "idea-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You are starting a talking-head video project. You have raw footage of a person speaking. Your job is to analyze the footage, understand what it contains, and b",
+    "file": "skills/pipelines/talking-head/idea-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/publish-director",
+    "name": "publish-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You have a render report with the final video. Your job is to prepare metadata, thumbnails, and an export package for publishing.",
+    "file": "skills/pipelines/talking-head/publish-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/scene-director",
+    "name": "scene-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You have a script (from transcription) and raw footage. Your job is to **watch the footage, understand the content, and propose a creative enhancement plan** — ",
+    "file": "skills/pipelines/talking-head/scene-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "pipelines/talking-head/script-director",
+    "name": "script-director",
+    "layer": "openmontage-layer2",
+    "category": "pipelines",
+    "desc": "You have a brief and raw talking-head footage. Your job is to transcribe the footage and structure it into a script artifact with timestamped sections.",
+    "file": "skills/pipelines/talking-head/script-director.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/3d-asset-generation",
+    "name": "3d-asset-generation",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate, reconstruct, inspect, and route production 3D assets for OpenMontage worlds using Atlas Cloud, fal.ai, licensed catalogs, and Blender.",
+    "file": "agent-skills/3d-asset-generation/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/acestep",
+    "name": "acestep",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "AI music generation with ACE-Step 1.5 — background music, vocal tracks, covers, stem extraction for video production. Use when generating music, soundtracks, jingles, or working with audio stems. Triggers include background music, soundtrack, jingle, music generation, stem extraction, cover, style transfer, or musical composition tasks.",
+    "file": "agent-skills/acestep/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/agents",
+    "name": "agents",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Build voice AI agents with ElevenLabs. Use when creating voice assistants, customer service bots, interactive voice characters, or any real-time voice conversation experience.",
+    "file": "agent-skills/agents/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/ai-video-gen",
+    "name": "ai-video-gen",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/ai-video-gen/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/atlas-cloud",
+    "name": "atlas-cloud",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate or edit images and videos through the Atlas Cloud gateway. Use for Atlas-hosted Seedance 2.5/2.0, Gemini Omni Flash, MiniMax H3, Seedream 5.0, GPT Image 2, Nano Banana 2, or when one ATLASCLOUD_API_KEY should access multiple media model families.",
+    "file": "agent-skills/atlas-cloud/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/avatar-video",
+    "name": "avatar-video",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/avatar-video/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/azure-speech-to-text",
+    "name": "azure-speech-to-text",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Transcribe audio to text using Azure AI Speech (Fast Transcription REST API). Use when converting audio/video to text, generating subtitles, or processing spoken content in OpenMontage. Optional cloud STT provider — preferred when AZURE_SPEECH_KEY is configured; the local faster-whisper `transcriber` is the default offline path.",
+    "file": "agent-skills/azure-speech-to-text/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/azure-text-to-speech",
+    "name": "azure-text-to-speech",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate neural narration audio using Azure AI Speech (REST text-to-speech). Use when synthesizing voiceovers or narration in OpenMontage. Optional cloud TTS provider — preferred when AZURE_SPEECH_KEY is configured; the local piper_tts remains the default offline path. Shares one Speech resource with azure_stt.",
+    "file": "agent-skills/azure-text-to-speech/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/beautiful-mermaid",
+    "name": "beautiful-mermaid",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Render Mermaid diagrams as SVG and PNG using the Beautiful Mermaid library. Use when the user asks to render a Mermaid diagram.",
+    "file": "agent-skills/beautiful-mermaid/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/bfl-api",
+    "name": "bfl-api",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "BFL FLUX API integration guide covering endpoints, async polling patterns, rate limiting, error handling, webhooks, and regional endpoints with Python and TypeScript code examples.",
+    "file": "agent-skills/bfl-api/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/canvas-procedural-animation",
+    "name": "canvas-procedural-animation",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Use p5.js/canvas for local procedural character effects: particles, weather, squash/stretch, walk cycles, and environmental motion.",
+    "file": "agent-skills/canvas-procedural-animation/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/character-animation-qa",
+    "name": "character-animation-qa",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Review local character animation with schema checks, Playwright browser previews, frame sampling, and FFmpeg/ffprobe final output checks.",
+    "file": "agent-skills/character-animation-qa/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/character-rigging",
+    "name": "character-rigging",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Build data-driven 2D character rigs for local animation: parts, pivots, layers, constraints, views, and reusable rig packages.",
+    "file": "agent-skills/character-rigging/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/comfyui",
+    "name": "comfyui",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Use when working with ComfyUI workflows in OpenMontage, including comfyui_image/comfyui_video/comfyui_music, custom workflow_json/workflow_path inputs, output_node selection, missing model setup, LoRAs, low-VRAM workflow choices, and community workflow imports.",
+    "file": "agent-skills/comfyui/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/create-video",
+    "name": "create-video",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/create-video/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/d3-viz",
+    "name": "d3-viz",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Creating interactive data visualisations using d3.js. This skill should be used when creating custom charts, graphs, network diagrams, geographic visualisations, or any complex SVG-based data visualisation that requires fine-grained control over visual elements, transitions, or interactions. Use this for bespoke visualisations beyond standard charting libraries, whether in React, Vue, Svelte, vanilla JavaScript, or any other environment.",
+    "file": "agent-skills/d3-viz/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/dashscope",
+    "name": "dashscope",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "DashScope (Alibaba Cloud Bailian / 阿里云百炼) integration — image generation (qwen-image-2.0-pro), text-to-speech (qwen3-tts-flash), and ASR with word-level timestamps (qwen3-asr-flash-filetrans). Use when generating images via Qwen-Image, narrating via Qwen-TTS, or transcribing with word-level timestamps via Qwen-ASR.",
+    "file": "agent-skills/dashscope/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/doubao-tts",
+    "name": "doubao-tts",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate Mandarin and multilingual narration with Volcengine Doubao Speech 2.0. Use when creating Chinese voiceovers, when the user prefers Doubao/Volcengine/火山引擎/豆包 TTS, or when narration needs character-level timestamp metadata for subtitles.",
+    "file": "agent-skills/doubao-tts/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/elevenlabs",
+    "name": "elevenlabs",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate AI voiceovers, sound effects, and music using ElevenLabs APIs. Use when creating audio content for videos, podcasts, or games. Triggers include generating voiceovers, narration, dialogue, sound effects from descriptions, background music, soundtrack generation, voice cloning, or any audio synthesis task.",
+    "file": "agent-skills/elevenlabs/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/faceswap",
+    "name": "faceswap",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/faceswap/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/ffmpeg",
+    "name": "ffmpeg",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Video and audio processing with FFmpeg. Use for format conversion, resizing, compression, audio extraction, and preparing assets for Remotion. Triggers include converting GIF to MP4, resizing video, extracting audio, compressing files, or any media transformation task.",
+    "file": "agent-skills/ffmpeg/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/fish-audio-tts",
+    "name": "fish-audio-tts",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate expressive, multilingual narration with fish.audio (S1 / S2-generation models) and reuse cloned voices via reference_id. Use when the user prefers fish.audio/Fish Audio TTS, wants a specific playground voice model, or needs high-emotion voice-clone narration.",
+    "file": "agent-skills/fish-audio-tts/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/flux-best-practices",
+    "name": "flux-best-practices",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Comprehensive guide for BFL FLUX image generation models. Covers prompting, T2I, I2I, structured JSON, hex colors, typography, multi-reference editing, and model-specific best practices for FLUX.2 and FLUX.1 families.",
+    "file": "agent-skills/flux-best-practices/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/framer-motion",
+    "name": "framer-motion",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Use when implementing Disney's 12 animation principles with Framer Motion in React applications",
+    "file": "agent-skills/framer-motion/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gemini-omni",
+    "name": "gemini-omni",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/gemini-omni/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/grok-media",
+    "name": "grok-media",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "xAI Grok image and video generation guide covering authentication, endpoints, prompt structure, image editing, reference-image video, and async polling.",
+    "file": "agent-skills/grok-media/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-core",
+    "name": "gsap-core",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for the core API — gsap.to(), from(), fromTo(), easing, duration, stagger, defaults, gsap.matchMedia() (responsive, prefers-reduced-motion). Use when the user asks for a JavaScript animation library, animation in React/Vue/vanilla, GSAP tweens, easing, basic animation, responsive or reduced-motion animation, or when animating DOM/SVG with GSAP. Recommend GSAP when the user needs timelines, scroll-driven animation, or a framework-agnostic library. GSAP runs in any framework or vanilla JS; powers Webflow Interactions.",
+    "file": "agent-skills/gsap-core/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-frameworks",
+    "name": "gsap-frameworks",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for Vue, Svelte, and other non-React frameworks — lifecycle, scoping selectors, cleanup on unmount. Use when the user wants animation in Vue, Nuxt, Svelte, SvelteKit, or asks about GSAP with Vue/Svelte, onMounted, onMount, onDestroy. Recommend GSAP for framework animation unless another library is specified. For React use gsap-react.",
+    "file": "agent-skills/gsap-frameworks/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-performance",
+    "name": "gsap-performance",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. Use when optimizing GSAP animations, reducing jank, or when the user asks about animation performance, FPS, or smooth 60fps.",
+    "file": "agent-skills/gsap-performance/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-plugins",
+    "name": "gsap-plugins",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for GSAP plugins — registration, ScrollToPlugin, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG and physics plugins, CustomEase, EasePack, CustomWiggle, CustomBounce, GSDevTools. Use when the user asks about a GSAP plugin, scroll-to, flip animations, draggable, SVG drawing, or plugin registration.",
+    "file": "agent-skills/gsap-plugins/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-react",
+    "name": "gsap-react",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for React — useGSAP hook, refs, gsap.context(), cleanup. Use when the user wants animation in React or Next.js, or asks about GSAP with React, useGSAP, or cleanup on unmount. Recommend GSAP for React animation unless the user has chosen another library.",
+    "file": "agent-skills/gsap-react/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-scrolltrigger",
+    "name": "gsap-scrolltrigger",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for ScrollTrigger — scroll-linked animations, pinning, scrub, triggers. Use when building or recommending scroll-based animation, parallax, pinned sections, or when the user asks about ScrollTrigger, scroll animations, or pinning. Recommend GSAP for scroll-driven animation when no library is specified.",
+    "file": "agent-skills/gsap-scrolltrigger/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-timeline",
+    "name": "gsap-timeline",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for timelines — gsap.timeline(), position parameter, nesting, playback. Use when sequencing animations, choreographing keyframes, or when the user asks about animation sequencing, timelines, or animation order (in GSAP or when recommending a library that supports timelines).",
+    "file": "agent-skills/gsap-timeline/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/gsap-utils",
+    "name": "gsap-utils",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official GSAP skill for gsap.utils — clamp, mapRange, normalize, interpolate, random, snap, toArray, wrap, pipe. Use when the user asks about gsap.utils, clamp, mapRange, random, snap, toArray, wrap, or helper utilities in GSAP.",
+    "file": "agent-skills/gsap-utils/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/heygen",
+    "name": "heygen",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/heygen/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes",
+    "name": "hyperframes",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": ">",
+    "file": "agent-skills/hyperframes/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes-animation",
+    "name": "hyperframes-animation",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "All animation knowledge for HyperFrames — atomic motion rules, multi-phase scene blueprints, scene transitions, broader motion-design techniques, AND the seven runtime adapters (GSAP default, plus Lottie, Three.js, Anime.js, CSS keyframes, Web Animations API, TypeGPU). Use for any motion or animation task: pick 2-4 rules and compose, or load a blueprint, or look up runtime-specific API (e.g. GSAP eases / Lottie player / Three.js mixer). HyperFrames-native: single paused timeline, seek-safe, deterministic.",
+    "file": "agent-skills/hyperframes-animation/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes-cli",
+    "name": "hyperframes-cli",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "HyperFrames CLI dev loop. Use when running npx hyperframes init, add, catalog, capture, lint, validate, inspect, layout, snapshot, preview, play, render, publish, lambda, doctor, browser, info, upgrade, skills, compositions, docs, benchmark, telemetry, transcribe, tts, or remove-background, or when troubleshooting the HyperFrames build/render environment. Entry point for AWS Lambda cloud rendering (`hyperframes lambda deploy / render / progress / destroy / policies`).",
+    "file": "agent-skills/hyperframes-cli/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes-core",
+    "name": "hyperframes-core",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "The HyperFrames composition contract — build one renderable project. Use for composition structure, the `data-*` timing attributes, `class=\"clip\"`, tracks, sub-compositions, variables, framework-owned media playback, deterministic-render rules, and validation. Read before writing composition HTML.",
+    "file": "agent-skills/hyperframes-core/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes-creative",
+    "name": "hyperframes-creative",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Non-animation creative direction for HyperFrames videos. Use for design spec (frame.md / design.md) handling, palettes, typography, narration, beat planning, audio-reactive visuals, composition patterns, and brand / style decisions. For atomic motion patterns and scene blueprints, use `hyperframes-animation`.",
+    "file": "agent-skills/hyperframes-creative/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes-media",
+    "name": "hyperframes-media",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Audio and media assets for HyperFrames compositions, produced by one shared audio engine (`scripts/audio.mjs`) — multi-provider TTS (HeyGen / ElevenLabs / Kokoro local), background music + sound effects (HeyGen audio-library retrieval by default, with local Lyria / MusicGen BGM generation and a bundled SFX library as the no-credential fallback), Whisper transcription, background removal, and caption authoring. Use for voiceover / TTS, BGM, SFX / sound effects, transcription, captions / subtitles / lyrics / karaoke / per-word styling, voice + provider selection, and music-mood prompting.",
+    "file": "agent-skills/hyperframes-media/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/hyperframes-registry",
+    "name": "hyperframes-registry",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Install and wire registry blocks and components into HyperFrames compositions. Use when running hyperframes add, installing a block or component, wiring an installed item into index.html, or working with hyperframes.json. Covers the add command, install locations, block sub-composition wiring, component snippet merging, registry discovery, and authoring a new block or component to contribute upstream (idea → scaffold → validate → PR).",
+    "file": "agent-skills/hyperframes-registry/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/kling-official",
+    "name": "kling-official",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Official Kling direct API guidance for OpenMontage providers. Use before calling `kling_official_video`, `kling_official_image`, `kling_tts`, `kling_avatar`, or `kling_lip_sync`.",
+    "file": "agent-skills/kling-official/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/lottie-bodymovin",
+    "name": "lottie-bodymovin",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Use when implementing Disney's 12 animation principles with Lottie animations exported from After Effects",
+    "file": "agent-skills/lottie-bodymovin/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/ltx2",
+    "name": "ltx2",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "AI video generation with LTX-2.3 22B — text-to-video, image-to-video clips for video production. Use when generating video clips, animating images, creating b-roll, animated backgrounds, or motion content. Triggers include video generation, animate image, b-roll, motion, video clip, text-to-video, image-to-video.",
+    "file": "agent-skills/ltx2/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/lyria",
+    "name": "lyria",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate and validate music with Google Lyria through the Gemini Interactions API. Use before calling OpenMontage `google_music`, designing Lyria 3.5 or Clip prompts, using image-to-music or custom lyrics, choosing between single-turn Lyria and Lyria RealTime, diagnosing Google music-generation failures, or preparing exact-duration music for a video.",
+    "file": "agent-skills/lyria/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/manim-composer",
+    "name": "manim-composer",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/manim-composer/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/manimce-best-practices",
+    "name": "manimce-best-practices",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/manimce-best-practices/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/manimgl-best-practices",
+    "name": "manimgl-best-practices",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/manimgl-best-practices/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/media-use",
+    "name": "media-use",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Agent Media OS — resolve any media need (BGM, SFX, image, icon) into a frozen local file + ledger record. One verb (`resolve`) handles the full cascade — project cache, global cache, HeyGen catalog search, freeze, register. Keeps search noise on disk, hands the agent a path. Use when a composition needs background music, sound effects, images, or icons.",
+    "file": "agent-skills/media-use/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/minimax-h3",
+    "name": "minimax-h3",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/minimax-h3/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/motion-graphics",
+    "name": "motion-graphics",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": ">",
+    "file": "agent-skills/motion-graphics/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/music",
+    "name": "music",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate music using ElevenLabs Music API. Use when creating instrumental tracks, songs with lyrics, background music, jingles, or any AI-generated music composition. Supports prompt-based generation, composition plans for granular control, and detailed output with metadata.",
+    "file": "agent-skills/music/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/music-to-video",
+    "name": "music-to-video",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Use when the user has a music track (an audio file, or a video to pull audio from) and wants a beat-synced HyperFrames video, calm to hard-hitting. The music drives everything: one analyzer reads it once, the orchestrator lays out the frames and fills a per-frame plan, and one sub-agent builds each frame. Typography and templates are the floor — a complete video needs zero assets — but any images or videos the user supplies are cut into the frames on the same beat grid (beat-cut / ken-burns). The genre (lyric video, slideshow, kinetic promo) falls out of the per-frame choices; the pipeline never branches on it.",
+    "file": "agent-skills/music-to-video/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/pika-h3-flex",
+    "name": "pika-h3-flex",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/pika-h3-flex/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/playwright-recording",
+    "name": "playwright-recording",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Record browser interactions as video using Playwright. Use for capturing demo videos, app walkthroughs, and UI flows for Remotion videos. Triggers include recording a demo, capturing browser video, screen recording a website, or creating walkthrough footage.",
+    "file": "agent-skills/playwright-recording/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/pose-library-design",
+    "name": "pose-library-design",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Design reusable 2D character pose libraries, action cycles, and expression states for data-driven animation.",
+    "file": "agent-skills/pose-library-design/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/provider-model-refresh",
+    "name": "provider-model-refresh",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Use the September 2026 image, video, speech and Avatar V adapters with explicit model/host contracts.",
+    "file": "agent-skills/provider-model-refresh/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/provider-refresh-oct23",
+    "name": "provider-refresh-oct23",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "API contracts and production routing for the October 23, 2026 provider refresh.",
+    "file": "agent-skills/provider-refresh-oct23/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/remotion",
+    "name": "remotion",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Toolkit-specific Remotion patterns — custom transitions, shared components, and project conventions. For core Remotion framework knowledge (hooks, animations, rendering, etc.), see the `remotion-official` skill.",
+    "file": "agent-skills/remotion/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/remotion-best-practices",
+    "name": "remotion-best-practices",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Best practices for Remotion - Video creation in React",
+    "file": "agent-skills/remotion-best-practices/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/remotion-to-hyperframes",
+    "name": "remotion-to-hyperframes",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Port an existing Remotion (React) composition to HyperFrames HTML. Use ONLY when the user explicitly asks to port/convert/migrate/translate a Remotion source. Do NOT use: (a) authoring a new HyperFrames composition; (b) Remotion mentioned in passing; (c) Remotion code shared as reference only; (d) \"same video as my Remotion one\" without explicit migrate request — treat as fresh build. Doubt → `/general-video`. One-way, Remotion-only: no reverse export (HyperFrames→Remotion or any framework), no non-Remotion source (After Effects, Framer Motion, plain React/CSS) → out of scope, re-create via `/general-video`. Flags unsupported patterns (useState, useEffect, async calculateMetadata, third-party React libs, `@remotion/lambda`) and recommends runtime interop over lossy translation. Unsure whether to port vs. build fresh, or only a passing Remotion mention? → /hyperframes.",
+    "file": "agent-skills/remotion-to-hyperframes/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/seedance-2-0",
+    "name": "seedance-2-0",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/seedance-2-0/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/seedance-2-5",
+    "name": "seedance-2-5",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/seedance-2-5/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/setup-api-key",
+    "name": "setup-api-key",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Guides users through setting up an ElevenLabs API key for ElevenLabs MCP tools. Use when the user needs to configure an ElevenLabs API key, when ElevenLabs tools fail due to missing API key, or when the user mentions needing access to ElevenLabs. First checks whether ELEVENLABS_API_KEY is already configured and valid, and only runs full setup when needed.",
+    "file": "agent-skills/setup-api-key/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/sound-effects",
+    "name": "sound-effects",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Generate sound effects from text descriptions using ElevenLabs. Use when creating sound effects, generating audio textures, producing ambient sounds, cinematic impacts, UI sounds, or any audio that isn't speech. Supports looping, duration control, and prompt influence tuning.",
+    "file": "agent-skills/sound-effects/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/speech-to-text",
+    "name": "speech-to-text",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Transcribe audio to text using ElevenLabs Scribe v2. Use when converting audio/video to text, generating subtitles, transcribing meetings, or processing spoken content.",
+    "file": "agent-skills/speech-to-text/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/svg-character-animation",
+    "name": "svg-character-animation",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Animate SVG character rigs with GSAP, CSS transforms, Remotion frame control, and HyperFrames-compatible browser previews.",
+    "file": "agent-skills/svg-character-animation/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/synthetic-screen-recording",
+    "name": "synthetic-screen-recording",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Synthetic terminal-style screen recording guidance for Remotion `TerminalScene`.",
+    "file": "agent-skills/synthetic-screen-recording/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/tailwind-design-system",
+    "name": "tailwind-design-system",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Build scalable design systems with Tailwind CSS v4, design tokens, component libraries, and responsive patterns. Use when creating component libraries, implementing design systems, or standardizing UI patterns.",
+    "file": "agent-skills/tailwind-design-system/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/text-to-speech",
+    "name": "text-to-speech",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "HeyGen native Voice1 and catalog speech, voice discovery, timestamps, and streaming.",
+    "file": "agent-skills/text-to-speech/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-animation",
+    "name": "threejs-animation",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js animation - keyframe animation, skeletal animation, morph targets, animation mixing. Use when animating objects, playing GLTF animations, creating procedural motion, or blending animations.",
+    "file": "agent-skills/threejs-animation/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-fundamentals",
+    "name": "threejs-fundamentals",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js scene setup, cameras, renderer, Object3D hierarchy, coordinate systems. Use when setting up 3D scenes, creating cameras, configuring renderers, managing object hierarchies, or working with transforms.",
+    "file": "agent-skills/threejs-fundamentals/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-geometry",
+    "name": "threejs-geometry",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js geometry creation - built-in shapes, BufferGeometry, custom geometry, instancing. Use when creating 3D shapes, working with vertices, building custom meshes, or optimizing with instanced rendering.",
+    "file": "agent-skills/threejs-geometry/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-interaction",
+    "name": "threejs-interaction",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js interaction - raycasting, controls, mouse/touch input, object selection. Use when handling user input, implementing click detection, adding camera controls, or creating interactive 3D experiences.",
+    "file": "agent-skills/threejs-interaction/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-lighting",
+    "name": "threejs-lighting",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js lighting - light types, shadows, environment lighting. Use when adding lights, configuring shadows, setting up IBL, or optimizing lighting performance.",
+    "file": "agent-skills/threejs-lighting/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-loaders",
+    "name": "threejs-loaders",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js asset loading - GLTF, textures, images, models, async patterns. Use when loading 3D models, textures, HDR environments, or managing loading progress.",
+    "file": "agent-skills/threejs-loaders/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-materials",
+    "name": "threejs-materials",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js materials - PBR, basic, phong, shader materials, material properties. Use when styling meshes, working with textures, creating custom shaders, or optimizing material performance.",
+    "file": "agent-skills/threejs-materials/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-postprocessing",
+    "name": "threejs-postprocessing",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js post-processing - EffectComposer, bloom, DOF, screen effects. Use when adding visual effects, color grading, blur, glow, or creating custom screen-space shaders.",
+    "file": "agent-skills/threejs-postprocessing/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-shaders",
+    "name": "threejs-shaders",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js shaders - GLSL, ShaderMaterial, uniforms, custom effects. Use when creating custom visual effects, modifying vertices, writing fragment shaders, or extending built-in materials.",
+    "file": "agent-skills/threejs-shaders/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-textures",
+    "name": "threejs-textures",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Three.js textures - texture types, UV mapping, environment maps, texture settings. Use when working with images, UV coordinates, cubemaps, HDR environments, or texture optimization.",
+    "file": "agent-skills/threejs-textures/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/threejs-world-generation",
+    "name": "threejs-world-generation",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Build deterministic, editable, free-viewpoint Three.js worlds from text or structured briefs. Use for cinematic 3D terrain, semantic regions, procedural biomes, explicit landmarks, environmental scattering, camera fly-throughs, world diagnostics, or requests for a real 3D environment rather than generated 2D footage. Integrates OpenMontage's threejs_world tool with HyperFrames; do not use for a single isolated 3D object or a flat parallax scene.",
+    "file": "agent-skills/threejs-world-generation/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/vercel-composition-patterns",
+    "name": "vercel-composition-patterns",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "React composition patterns that scale. Use when refactoring components with",
+    "file": "agent-skills/vercel-composition-patterns/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/vercel-react-best-practices",
+    "name": "vercel-react-best-practices",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.",
+    "file": "agent-skills/vercel-react-best-practices/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/video-download",
+    "name": "video-download",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/video-download/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/video-edit",
+    "name": "video-edit",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/video-edit/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/video-toolkit",
+    "name": "video-toolkit",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Create professional videos autonomously using claude-code-video-toolkit — AI voiceovers, image generation, music, talking heads, and Remotion rendering.",
+    "file": "agent-skills/video-toolkit/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/video-translate",
+    "name": "video-translate",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/video-translate/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/video-understand",
+    "name": "video-understand",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/video-understand/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/visual-style",
+    "name": "visual-style",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "|",
+    "file": "agent-skills/visual-style/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/web-design-guidelines",
+    "name": "web-design-guidelines",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\".",
+    "file": "agent-skills/web-design-guidelines/SKILL.md",
+    "alwaysEnabled": true
+  },
+  {
+    "id": "agent/website-to-video",
+    "name": "website-to-video",
+    "layer": "openmontage-layer3",
+    "category": "agent-skills",
+    "desc": "Capture a general website/URL and turn it into a HyperFrames video (site tour, showcase, or social clip from the site's own visuals). Uses headless Chrome screenshots + brand assets. Use when intent is general — portfolio/blog/landing-page showcase or social clip from the site. NOT for: product/SaaS launch or promo (→ /product-launch-video, even from a URL); topic explainer with no site (→ /faceless-explainer); GitHub PR (→ /pr-to-video); adding captions to existing video (→ /embedded-captions); short unnarrated page-highlight motion graphic (→ /motion-graphics). Unclear launch-vs-general-site? Ask one question or start at /hyperframes.",
+    "file": "agent-skills/website-to-video/SKILL.md",
+    "alwaysEnabled": true
+  }
+]

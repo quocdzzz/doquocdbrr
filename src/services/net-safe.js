@@ -3,6 +3,7 @@ import net from "node:net";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import axios from "axios";
 import ffmpeg from "fluent-ffmpeg";
@@ -60,12 +61,39 @@ export async function safeDownload(rawUrl, targetPath, { maxBytes = 25 * 1024 * 
     try { await res.body?.cancel(); } catch {}
     throw new Error(`File quá lớn (tối đa ${Math.round(maxBytes / 1024 / 1024)}MB).`);
   }
+  await fsp.mkdir(path.dirname(targetPath), { recursive: true });
+  if (res.body) {
+    let downloaded = 0;
+    const ws = fs.createWriteStream(targetPath);
+    try {
+      for await (const chunk of Readable.fromWeb(res.body)) {
+        downloaded += chunk.length;
+        if (downloaded > maxBytes) {
+          ws.destroy();
+          await fsp.unlink(targetPath).catch(() => {});
+          throw new Error(`File quá lớn (tối đa ${Math.round(maxBytes / 1024 / 1024)}MB).`);
+        }
+        if (!ws.write(chunk)) {
+          await new Promise((resolve) => ws.once("drain", resolve));
+        }
+      }
+      await new Promise((resolve, reject) => {
+        ws.on("finish", resolve);
+        ws.on("error", reject);
+        ws.end();
+      });
+    } catch (err) {
+      ws.destroy();
+      await fsp.unlink(targetPath).catch(() => {});
+      throw err;
+    }
+    return { filePath: targetPath, contentType: String(res.headers.get("content-type") || ""), size: downloaded };
+  }
   const ab = await res.arrayBuffer();
   if (ab.byteLength > maxBytes) {
     throw new Error(`File quá lớn (tối đa ${Math.round(maxBytes / 1024 / 1024)}MB).`);
   }
   const buf = Buffer.from(ab);
-  await fsp.mkdir(path.dirname(targetPath), { recursive: true });
   await fsp.writeFile(targetPath, buf);
   return { filePath: targetPath, contentType: String(res.headers.get("content-type") || ""), size: buf.length };
 }
@@ -187,7 +215,7 @@ export async function uploadToZaloCloud(ctx, filePath, options = {}) {
   const threadType = ctx.message?.type ?? 0;
   const [uploaded] = await ctx.api.uploadAttachment([filePath], threadId, threadType, {
     uploadCloud: true,
-    confirmationTimeoutMs: options.confirmationTimeoutMs || 45_000,
+    confirmationTimeoutMs: options.confirmationTimeoutMs || 180_000,
     ...options,
   });
   const url = uploaded?.fileUrl || uploaded?.normalUrl || uploaded?.hdUrl;
@@ -276,8 +304,8 @@ export async function prepareRemoteVideoOnZalo(
     width = 0,
     height = 0,
     totalSize = 0,
-    maxBytes = 25 * 1024 * 1024,
-    timeoutMs = 20_000,
+    maxBytes = 512 * 1024 * 1024,
+    timeoutMs = 180_000,
     headers = {},
     cacheKey = null,
   } = {},
@@ -379,8 +407,8 @@ export async function sendRemoteVideoViaZalo(
     height = 0,
     totalSize = 0,
     ttl = 0,
-    maxBytes = 25 * 1024 * 1024,
-    timeoutMs = 20_000,
+    maxBytes = 512 * 1024 * 1024,
+    timeoutMs = 180_000,
     headers = {},
     cacheKey = null,
   } = {},

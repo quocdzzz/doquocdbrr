@@ -8,6 +8,7 @@ import {
   saveGameField,
 } from "../database/game.js";
 import { notifyUser } from "../services/bots.js";
+import { askGeminiJson } from "../services/gemini.js";
 import { pick } from "../services/net-safe.js";
 import {
   bindRoomMessage,
@@ -89,14 +90,90 @@ function formatFreeReward(res, prefix = "!") {
 // =====================================================================
 // 1. NỐI TỪ TIẾNG VIỆT [MINI-GAME KHÔNG CẦN ĐĂNG KÝ]
 // =====================================================================
-function pickBotChainWord(tail, used) {
+const aiRejectedNoitu = new Set();
+
+function registerDynamicNoituWord(word) {
+  const clean = norm(word);
+  const parts = clean.split(" ");
+  if (parts.length !== 2) return;
+  NOITU_SET.add(clean);
+  const arr = NOITU_BY_FIRST.get(parts[0]) || [];
+  if (!arr.includes(clean)) {
+    arr.push(clean);
+    NOITU_BY_FIRST.set(parts[0], arr);
+  }
+}
+
+async function isValidVietnameseChainWord(word) {
+  if (NOITU_SET.has(word)) return true;
+  if (aiRejectedNoitu.has(word)) return false;
+  try {
+    const res = await askGeminiJson(
+      "Bạn là từ điển tiếng Việt chuẩn xác. Chỉ trả JSON {\"valid\": true/false}.",
+      `Cụm từ "${word}" có phải là một từ ghép hoặc từ láy tiếng Việt 2 tiếng có nghĩa phổ thông (không phải tên riêng, không vô nghĩa, không viết tắt) không?`,
+      { timeoutMs: 8000 },
+    );
+    if (res?.valid === true) {
+      registerDynamicNoituWord(word);
+      return true;
+    }
+    aiRejectedNoitu.add(word);
+  } catch {
+    // If Gemini is unavailable, fall back strictly to static dictionary
+  }
+  return false;
+}
+
+async function askBotChainWordFallback(tail, used) {
+  try {
+    const res = await askGeminiJson(
+      "Bạn là cao thủ chơi nối từ tiếng Việt 2 tiếng. Chỉ trả JSON {\"word\": \"...\"}.",
+      `Hãy đưa ra ĐÚNG 1 từ ghép hoặc từ láy tiếng Việt 2 tiếng có nghĩa, viết thường, bắt đầu bằng "${tail}" và KHÔNG nằm trong danh sách sau: ${[...used].slice(-40).join(", ")}. Nếu không có thì trả {"word": ""}.`,
+      { timeoutMs: 8000 },
+    );
+    const w = norm(res?.word || "");
+    const parts = w.split(" ");
+    if (parts.length === 2 && parts[0] === tail && !used.has(w)) {
+      registerDynamicNoituWord(w);
+      return w;
+    }
+  } catch {
+    // Ignore fallback failure
+  }
+  return null;
+}
+
+function pickBotChainWord(tail, used, streak = 0) {
   const candidates = (NOITU_BY_FIRST.get(tail) || []).filter((w) => !used.has(w));
   if (!candidates.length) return null;
-  const lively = candidates.filter((w) => {
+
+  const scored = candidates.map((w) => {
     const nextTail = w.split(" ")[1];
-    return (NOITU_BY_FIRST.get(nextTail) || []).some((nw) => nw !== w && !used.has(nw));
+    const nextMoves = (NOITU_BY_FIRST.get(nextTail) || []).filter((nw) => nw !== w && !used.has(nw));
+    const oppCount = nextMoves.length;
+
+    // Instant finisher ("từ độc") after a fair rally
+    if (oppCount === 0) {
+      return { w, score: streak >= 4 ? 1000 : -50 };
+    }
+
+    // Lookahead 1 step: how many of opponent's replies still leave bot a safe counter?
+    let safeReplies = 0;
+    const sample = nextMoves.slice(0, 12);
+    for (const opp of sample) {
+      const botNextTail = opp.split(" ")[1];
+      const hasCounter = (NOITU_BY_FIRST.get(botNextTail) || []).some((bw) => bw !== w && bw !== opp && !used.has(bw));
+      if (hasCounter) safeReplies++;
+    }
+    const safetyRatio = sample.length ? safeReplies / sample.length : 0;
+    // Prefer tight traps (1-4 opponent options) with high bot safety
+    const trapBonus = oppCount <= 4 ? (6 - oppCount) * 20 : Math.max(0, 20 - oppCount);
+    return { w, score: safetyRatio * 100 + trapBonus + Math.random() * 5 };
   });
-  return pick(lively.length ? lively : candidates);
+
+  scored.sort((a, b) => b.score - a.score);
+  const topPool = scored.slice(0, Math.min(3, scored.length));
+  return pick(topPool).w;
 }
 
 function formatNoituSummary(g) {
@@ -122,8 +199,8 @@ async function processWordChainMove(ctx, rawWord, { silentInvalid = false } = {}
     await ctx.fail(`Sai chữ đầu! Từ của bạn phải bắt đầu bằng "${need}".`);
     return true;
   }
-  if (!NOITU_SET.has(input)) {
-    await ctx.fail(`❌ "${input}" không có trong từ điển nối từ tiếng Việt! Thử từ khác bắt đầu bằng "${need}" nhé.`);
+  if (!(await isValidVietnameseChainWord(input))) {
+    await ctx.fail(`❌ "${input}" không phải từ nối tiếng Việt hợp lệ! Thử từ khác bắt đầu bằng "${need}" nhé.`);
     return true;
   }
   if (g.used.has(input)) {
@@ -173,7 +250,7 @@ async function processWordChainMove(ctx, rawWord, { silentInvalid = false } = {}
   }
 
   // Mode: vs Bot
-  const botWord = pickBotChainWord(parts[1], g.used);
+  const botWord = pickBotChainWord(parts[1], g.used, g.streak) || (await askBotChainWordFallback(parts[1], g.used));
   if (!botWord) {
     wordChainGames.delete(tid);
     const winBonus = 4000 + g.streak * 400;

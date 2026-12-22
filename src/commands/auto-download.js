@@ -18,8 +18,12 @@ export async function autoDownloadCommand(ctx) {
   // Manual download for any user: !autodown <link>
   const manualLink = detectDownloadableLink(ctx.rest);
   if (manualLink) {
-    const media = await resolveDownload(manualLink.platform, manualLink.url);
-    await sendDownloadedMedia(ctx.api, ctx.message, media);
+    try {
+      const media = await resolveDownload(manualLink.platform, manualLink.url);
+      await sendDownloadedMedia(ctx.api, ctx.message, media);
+    } catch (error) {
+      return ctx.fail(`Không tải được ${manualLink.platform}: ${error?.message || error}`);
+    }
     return;
   }
 
@@ -27,15 +31,15 @@ export async function autoDownloadCommand(ctx) {
     const cfg = await getAutoDown(ctx.api);
     const hereOn = isAutoDownEnabled(cfg, ctx.message.threadId);
     return ctx.ok([
-      `📥 AUTO DOWNLOAD`,
-      `• Trạng thái tại đây: ${hereOn ? "✅ ĐANG BẬT" : "⛔ ĐANG TẮT"}`,
-      `• Mặc định toàn bộ nhóm: ${cfg.all ? "✅ BẬT" : "⛔ TẮT"}`,
+      `Auto Download`,
+      `• Tại đây: ${hereOn ? "Đang bật" : "Đang tắt"}`,
+      `• Mặc định tất cả nhóm: ${cfg.all ? "Bật" : "Tắt"}`,
       `• Hỗ trợ: ${SUPPORTED}`,
       "",
       `Cách dùng:`,
-      `• ${p}autodown on | off — Bật/tắt tại nhóm/chat này (Admin)`,
-      `• ${p}autodown on all | off all — Bật/tắt toàn bộ nhóm (Admin)`,
-      `• ${p}autodown <link> — Tải ngay 1 link thủ công`,
+      `• ${p}autodown on | off: Bật hoặc tắt trong nhóm/chat này (Admin)`,
+      `• ${p}autodown on all | off all: Bật hoặc tắt cho toàn bộ nhóm (Admin)`,
+      `• ${p}autodown <link>: Tải một link bất kỳ`,
     ].join("\n"));
   }
 

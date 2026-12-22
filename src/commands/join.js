@@ -17,7 +17,7 @@ export async function allGroupIds(api) {
 /** autojoin on|off [all] */
 export async function autoJoinCommand(ctx) {
   const [action, scope] = ctx.args.map((a) => a.toLowerCase());
-  const usage = `Vui lòng dùng:\n${ctx.prefix}autojoin on - Bật AutoJoin cho nhóm hiện tại\n${ctx.prefix}autojoin off - Tắt AutoJoin cho nhóm hiện tại\n${ctx.prefix}autojoin on all - Bật AutoJoin cho tất cả nhóm\n${ctx.prefix}autojoin off all - Tắt AutoJoin cho tất cả nhóm`;
+  const usage = `Cách dùng:\n${ctx.prefix}autojoin on: Bật AutoJoin cho nhóm này\n${ctx.prefix}autojoin off: Tắt AutoJoin cho nhóm này\n${ctx.prefix}autojoin on all: Bật AutoJoin cho tất cả nhóm\n${ctx.prefix}autojoin off all: Tắt AutoJoin cho tất cả nhóm`;
   if (!["on", "off"].includes(action)) return ctx.fail(usage);
   const on = action === "on";
   if (scope === "all") {
@@ -30,7 +30,7 @@ export async function autoJoinCommand(ctx) {
   const groupId = String(ctx.message.threadId);
   if (on && isEnabledFor(await getAutoJoin(ctx.api), groupId)) return ctx.fail("AutoJoin đã bật từ trước!");
   await setAutoJoin(ctx.api, { groups: { [groupId]: on } });
-  return ctx.ok(on ? "Đã bật AutoJoin cho nhóm này: bot tự vào các link nhóm Zalo được gửi ở đây." : "Chức năng AutoJoin đã được tắt cho nhóm này!");
+  return ctx.ok(on ? "Đã bật AutoJoin cho nhóm này, bot sẽ tự vào các link nhóm Zalo gửi ở đây." : "Đã tắt AutoJoin cho nhóm này.");
 }
 
 /** join <link> | join auto [all] [on|off] | join check all out blockchat */
@@ -64,7 +64,12 @@ export async function joinCommand(ctx) {
     return;
   }
 
-  const link = extractGroupLinks(ctx.args.join(" "))[0];
+  const content = ctx.message?.data?.content;
+  const fallbackText = typeof content === "string"
+    ? content
+    : [content?.href, content?.title, content?.description, content?.params].filter((v) => typeof v === "string").join(" ");
+  const quoteText = ctx.message?.data?.quote?.msg || "";
+  const link = extractGroupLinks(ctx.args.join(" "))[0] || extractGroupLinks(`${fallbackText} ${quoteText}`)[0];
   if (!link) {
     return ctx.ok(`Cú pháp tham gia nhóm thông qua link:\n${p}join [link]\n\nBật/tắt tự động nhận diện và tham gia link trên toàn bộ nhóm của bot:\n${p}join auto [on|off]\n${p}join auto all [on|off]\n\nCheck và rời nhóm khóa chat:\n${p}join check all out blockchat`);
   }

@@ -5,7 +5,10 @@ import { initDatabase, getSetting, setSetting } from "./src/database/db.js";
 import { sendMessageResultRequest } from "./src/chat-style/chat-style.js";
 import { startMainBot, startAllRentBots, preloadCommands, allApis } from "./src/services/bots.js";
 import { startPrScheduler } from "./src/services/pr.js";
+import { startAutoOutScheduler } from "./src/services/auto-out.js";
+import { startAutoVideoScheduler } from "./src/services/auto-video.js";
 import { startLoanReminderScheduler } from "./src/database/game.js";
+import { startFbWatchScheduler } from "./src/services/fb-watch.js";
 import { registerCleanup } from "./src/services/shutdown.js";
 import { currentRamMB, platformLabel } from "./src/utils/system-info.js";
 
@@ -28,7 +31,10 @@ console.log("Đã kết nối MySQL.");
 const mainApi = await startMainBot(config);
 registerCleanup(() => {});
 startPrScheduler(allApis);
+startAutoOutScheduler(allApis);
+startAutoVideoScheduler(allApis);
 startLoanReminderScheduler(allApis);
+startFbWatchScheduler(allApis);
 
 // Clean stale temp files asynchronously after startup notice so restart latency stays minimal.
 const cleanStaleTempFiles = () => {
@@ -68,11 +74,11 @@ const sendRestartDoneNotice = async () => {
   const headerMention = restartNotice.isGroup && restartNotice.uid && requestedBy ? `${requestedBy}\n` : "";
   const mentions = headerMention ? [{ pos: 0, uid: String(restartNotice.uid), len: requestedBy.length }] : undefined;
   const caption = [
-    `${headerMention}✅ KHỞI ĐỘNG LẠI HOÀN TẤT (${elapsedSec}s)`,
-    `• Trạng thái: MySQL OK | Zalo OK | ${botCount} bot${commandCount ? ` | ${commandCount} lệnh` : ""}`,
-    `• RAM: ${ramBeforeMB > 0 ? `${ramBeforeMB} MB → ${ramAfterMB} MB` : `${ramAfterMB} MB`} | ${platform}`,
-    ...(reason ? [`• Lý do: ${reason}`] : []),
-    `• Prefix: ${prefix} (${prefix}menu | ${prefix}game)`,
+    `${headerMention}Bot đã khởi động lại xong (${elapsedSec}s).`,
+    `Đang chạy ${botCount} bot${commandCount ? `, ${commandCount} lệnh` : ""} (MySQL và Zalo đã kết nối).`,
+    `RAM: ${ramBeforeMB > 0 ? `${ramBeforeMB} MB → ${ramAfterMB} MB` : `${ramAfterMB} MB`} | ${platform}`,
+    ...(reason ? [`Lý do: ${reason}`] : []),
+    `Prefix: ${prefix} (thử ${prefix}menu hoặc ${prefix}game)`,
   ].join("\n");
 
   await sendMessageResultRequest(

@@ -67,6 +67,7 @@ export function classifyJoinError(error) {
   if (text.includes("chặn tham gia nhóm") || (text.includes("blocked") && text.includes("join"))) return "blocked";
   if (error?.code === 221 || /vượt quá số request cho phép/i.test(text)) return "limit_day";
   if (error?.code === 183 || /reach max normal group member size/i.test(text)) return "limit_groups";
+  if (/không tồn tại|not found|không hợp lệ|invalid|hết hạn|expired/i.test(text)) return "notfound";
   return "error";
 }
 
@@ -80,18 +81,21 @@ function nextVietnamMidnight(now = Date.now()) {
  * { status: "joined"|"waiting"|"member"|"blocked"|"locked"|"limit_day"|"limit_groups"|"error", info, error }.
  */
 export async function joinGroupLink(api, link) {
-  let info;
+  let info = null;
   try {
     info = await api.getGroupInfoByLink(link);
-  } catch (error) {
-    return { status: "notfound", error };
+  } catch {
+    // Some valid links/communities fail ginfo lookup; still try joinGroup so Zalo returns the real result.
+    info = null;
   }
-  let locked = chatLocked(info);
-  if (locked === null && info?.groupId) {
-    const full = await api.getGroupInfo(info.groupId).catch(() => null);
-    locked = chatLocked(full?.gridInfoMap?.[info.groupId]);
+  if (info) {
+    let locked = chatLocked(info);
+    if (locked === null && info?.groupId) {
+      const full = await api.getGroupInfo(info.groupId).catch(() => null);
+      locked = chatLocked(full?.gridInfoMap?.[info.groupId]);
+    }
+    if (locked) return { status: "locked", info };
   }
-  if (locked) return { status: "locked", info };
   try {
     await api.joinGroup(link);
   } catch (error) {
@@ -100,6 +104,9 @@ export async function joinGroupLink(api, link) {
     if (status === "limit_groups") pausedUntil.set(api.getBotId(), Date.now() + 5 * 3_600_000);
     if (status === "member" && info?.groupId) await muteGroup(api, info.groupId);
     return { status, info, error };
+  }
+  if (!info) {
+    info = await api.getGroupInfoByLink(link).catch(() => null);
   }
   if (info?.groupId) {
     await muteGroup(api, info.groupId);
@@ -139,7 +146,7 @@ export async function autoJoinFromMessage(api, message) {
       if (["error", "locked", "notfound"].includes(result.status)) nextAttempt.set(id, Date.now() + RETRY_DELAY_MS);
       if (result.status === "joined") {
         console.log(`[AutoJoin ${botId}] Đã vào nhóm ${result.info?.name || link}`);
-        if ((await getAutoJoin(api)).all) await setAutoJoin(api, { groups: { [String(result.info.groupId)]: true } });
+        if (result.info?.groupId && (await getAutoJoin(api)).all) await setAutoJoin(api, { groups: { [String(result.info.groupId)]: true } });
       }
     });
   }

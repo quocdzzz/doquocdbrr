@@ -5,7 +5,7 @@ import { performance } from "node:perf_hooks";
 import ffmpeg from "fluent-ffmpeg";
 import jsQR from "jsqr";
 import { createCanvas } from "canvas";
-import { sharp } from "../utils/lazy-packages.js";
+import { convertImageToStickerWebp, readImageDimensions, readRawRgbaPixels, sharpenImageToJpeg } from "../utils/image-convert.js";
 import { tempDir } from "../utils/io-json.js";
 import { randomIDTemp, getContent } from "../utils/format-util.js";
 import { deleteFile, noJxl } from "../utils/util.js";
@@ -444,8 +444,8 @@ export async function decodeQrCommand(ctx) {
   const tmp = path.join(tempDir, `qr_dec_${randomIDTemp()}.img`);
   try {
     await safeDownload(url, tmp, { maxBytes: 12 * 1024 * 1024 });
-    const { data, info } = await sharp(tmp).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const decoded = jsQR(new Uint8ClampedArray(data), info.width, info.height);
+    const { data, width, height } = await readRawRgbaPixels(tmp);
+    const decoded = jsQR(new Uint8ClampedArray(data), width, height);
     if (!decoded?.data) return ctx.fail("Không tìm thấy hoặc không đọc được mã QR trong ảnh này.");
     return ctx.ok(`🔍 NỘI DUNG MÃ QR:\n${decoded.data}`);
   } finally {
@@ -627,11 +627,11 @@ export async function stickerLocalCommand(ctx) {
   const chosen = q ? files.find((f) => path.basename(f).toLowerCase().includes(q)) || pick(files) : pick(files);
   const out = path.join(tempDir, `stkl_${randomIDTemp()}.webp`);
   try {
-    await sharp(chosen, { animated: true }).resize(512, 512, { fit: "inside", withoutEnlargement: true }).webp({ quality: 70 }).toFile(out);
-    const meta = await sharp(out, { animated: true }).metadata();
+    await convertImageToStickerWebp(chosen, out, { animated: true, maxSize: 512, quality: 70 });
+    const meta = await readImageDimensions(out);
     const url = await uploadToZaloCloud(ctx, out);
     const stickerUrl = url.endsWith(".webp") ? url : `${url}.webp`;
-    await ctx.api.sendCustomSticker(ctx.message, stickerUrl, stickerUrl, meta.width || 512, meta.pageHeight || meta.height || 512, 0);
+    await ctx.api.sendCustomSticker(ctx.message, stickerUrl, stickerUrl, meta.width || 512, meta.height || 512, 0);
   } finally {
     await deleteFile(out);
   }
@@ -792,16 +792,7 @@ export async function sharpenImageCommand(ctx) {
   const out = path.join(tempDir, `ln_out_${id}.jpg`);
   try {
     await safeDownload(url, input, { maxBytes: 15 * 1024 * 1024 });
-    const meta = await sharp(input).metadata();
-    const targetW = Math.min(2400, Math.round((meta.width || 800) * 1.8));
-    await sharp(input)
-      .rotate()
-      .resize({ width: targetW, kernel: sharp.kernel.lanczos3 })
-      .normalize()
-      .sharpen({ sigma: 1.4, m1: 1.2, m2: 2.5 })
-      .modulate({ saturation: 1.08 })
-      .jpeg({ quality: 92 })
-      .toFile(out);
+    await sharpenImageToJpeg(input, out);
     await sendMessageImageNotQuote(ctx.api, { message: "✨ Đã làm nét ảnh xong!" }, ctx.message.threadId, out, 0, true, false, ctx.message.type);
   } finally {
     await deleteFile(input);

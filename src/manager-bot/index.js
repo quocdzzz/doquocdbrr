@@ -287,14 +287,14 @@ export async function activeBotChildren(api) {
   }
 
   const dashboard = [
-    "📊 DASHBOARD MONITORING SYSTEM",
-    `🌐 Tổng số lượng bot: ${stats.totalBot}`,
-    `⏳ Đang chờ duyệt: ${stats.totalBotPending}`,
-    `🚫 Từ chối kích hoạt: ${stats.totalBotReject}`,
-    `⏰ Hết hạn: ${stats.totalBotExpired}`,
-    `🔴 Bot tắt: ${stats.totalBotInactive}`,
-    `⚡ Khởi động thành công: ${stats.totalBotActive}`,
-    `💥 Khởi động thất bại: ${stats.totalBotRunError}`,
+    "Tình trạng hệ thống bot con sau khi khởi động:",
+    `- Tổng số bot: ${stats.totalBot}`,
+    `- Chạy thành công: ${stats.totalBotActive}`,
+    `- Khởi động lỗi: ${stats.totalBotRunError}`,
+    `- Chờ duyệt: ${stats.totalBotPending}`,
+    `- Từ chối: ${stats.totalBotReject}`,
+    `- Hết hạn: ${stats.totalBotExpired}`,
+    `- Đang tắt: ${stats.totalBotInactive}`,
   ].join("\n");
 
   await notifyResetCompleteInGroup(api, dashboard);
@@ -420,38 +420,52 @@ const INVALID_DURATION_TEXT = [
 
 function buildMenuText(p, cmd, adminFlag) {
   let text = [
-    "《 HỆ THỐNG QUẢN LÝ BOT 》",
+    "Quản lý MyBot",
     "",
-    "➤ Tạo/Sửa Bot:",
-    `『${p}${cmd} qrlogin』`,
-    "• Chức năng: Đăng ký/sửa đổi thông tin vào hệ thống  thông qua QR",
+    "Tạo hoặc sửa bot:",
+    `${p}${cmd} qrlogin`,
+    "• Đăng ký hoặc cập nhật bot bằng mã QR",
     "",
-    `『${p}${cmd} create』`,
+    `${p}${cmd} create`,
     `• Cú pháp: ${p}${cmd} create imei cookie`,
-    "• Chức năng: Đăng ký/sửa đổi thông tin vào hệ thống",
-    "• Lưu ý: ",
+    "• Đăng ký hoặc cập nhật bot bằng IMEI và cookie",
+    "• Lưu ý:",
     "   - Không cần nhập dấu []",
-    `   - Nếu không biết cách điền, chat "${p}${cmd} create" để xem hướng dẫn`,
-    "   - Chỉ hoạt động trong tin nhắn riêng",
+    `   - Chưa rõ cách lấy, chat "${p}${cmd} create" để xem hướng dẫn`,
+    "   - Chỉ dùng được trong tin nhắn riêng",
     "",
-    "➤ Trợ Giúp:",
-    `『${p}${cmd} help』`,
-    "• Hiển thị hướng dẫn sử dụng các lệnh cơ bản",
+    "Trợ giúp:",
+    `${p}${cmd} help`,
+    "• Xem danh sách lệnh cơ bản",
     "",
   ].join("\n");
 
   if (adminFlag) {
     text += [
       "",
-      "➤ Quản Trị Viên:",
-      `『${p}${cmd} manager』`,
-      "• Hiển thị các lệnh quản lý dành cho admin",
+      "Quản trị viên:",
+      `${p}${cmd} manager`,
+      "• Xem các lệnh quản lý dành cho admin",
     ].join("\n");
   }
   return text;
 }
 
-async function upsertBotCredentials(api, message, { ownerId, imei, cookie, senderName, isAdminAskCommand, prefix, isCreateCmd }) {
+function isValidBotCookie(cookie) {
+  if (typeof cookie === "string") {
+    return cookie.trim().length > 0 && cookie.includes("=");
+  }
+  if (cookie && typeof cookie === "object" && Array.isArray(cookie.cookies)) {
+    return cookie.cookies.length > 0;
+  }
+  return false;
+}
+
+async function upsertBotCredentials(api, message, { ownerId, imei, cookie, userAgent = "", senderName, isAdminAskCommand, prefix, isCreateCmd }) {
+  if (!String(imei || "").trim() || !isValidBotCookie(cookie)) {
+    throw new Error("IMEI hoặc cookie không hợp lệ, đã giữ nguyên dữ liệu cũ.");
+  }
+
   const existing = store.get(ownerId);
   const now = Date.now();
 
@@ -466,6 +480,7 @@ async function upsertBotCredentials(api, message, { ownerId, imei, cookie, sende
       idBotWithBotMain: "",
       cookie,
       imei,
+      ...(userAgent ? { userAgent } : {}),
       createdAt: now,
       createdBy: senderName,
       status: "pending",
@@ -505,6 +520,7 @@ async function upsertBotCredentials(api, message, { ownerId, imei, cookie, sende
 
   latest.cookie = cookie;
   latest.imei = imei;
+  if (userAgent) latest.userAgent = userAgent;
   latest.createdAt = now;
   latest.createdBy = senderName;
   store.markDirty();
@@ -548,8 +564,11 @@ async function handleSetInfoBot(api, message, params, botId) {
       writeConfig({ prefix: value });
     } else {
       const childOwnerId = api.apiManager?.ownerId;
-      if (childOwnerId && store.get(childOwnerId)) {
-        store.update(childOwnerId, { prefix: value });
+      const rec = childOwnerId ? store.get(childOwnerId) : null;
+      if (rec) {
+        rec.prefix = value;
+        store.markDirty();
+        store.saveOrThrow();
       }
     }
     if (api.botConfig) api.botConfig.prefix = value;
@@ -594,13 +613,13 @@ async function handleChildBotCommand(api, message, aliasCommand, action, params,
     case "":
     case "help": {
       const text = [
-        "《 QUẢN LÝ BOT CON 》",
-        `• ${prefix}${aliasCommand} info — Xem thông tin & thời hạn bot`,
-        `• ${prefix}${aliasCommand} prefix — Xem prefix hiện tại của bot`,
-        `• ${prefix}${aliasCommand} set <prefix|nameserver> <giá trị> — Đổi cấu hình bot`,
-        `• ${prefix}${aliasCommand} notifypm <on|off> — Bật/tắt thông báo tin nhắn riêng`,
-        `• ${prefix}${aliasCommand} restart — Khởi động lại bot`,
-        `• ${prefix}${aliasCommand} shutdown — Tắt bot`,
+        "Quản lý bot con",
+        `• ${prefix}${aliasCommand} info: Xem thông tin và thời hạn bot`,
+        `• ${prefix}${aliasCommand} prefix: Xem prefix hiện tại của bot`,
+        `• ${prefix}${aliasCommand} set <prefix|nameserver> <giá trị>: Đổi cấu hình bot`,
+        `• ${prefix}${aliasCommand} notifypm <on|off>: Bật hoặc tắt thông báo tin nhắn riêng`,
+        `• ${prefix}${aliasCommand} restart: Khởi động lại bot`,
+        `• ${prefix}${aliasCommand} shutdown: Tắt bot`,
       ].join("\n");
       await sendMessageComplete(api, message, text, true, TIME_TO_LIVE);
       return;
@@ -699,11 +718,15 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
   const senderId = String(message.data.uidFrom);
   const senderName = String(message.data.dName || senderId);
 
-  const rawNoMention = removeMention(message);
+  const rawNoMention = removeMention(message).trim();
   const prefixCmd = prefix + aliasCommand;
-  const content = rawNoMention.startsWith(prefixCmd)
-    ? rawNoMention.slice(prefixCmd.length).trim()
-    : rawNoMention.replace(prefixCmd, "").trim();
+  let content;
+  if (rawNoMention.toLowerCase().startsWith(prefixCmd.toLowerCase())) {
+    content = rawNoMention.slice(prefixCmd.length).trim();
+  } else {
+    const idx = rawNoMention.toLowerCase().indexOf(aliasCommand.toLowerCase());
+    content = idx >= 0 ? rawNoMention.slice(idx + aliasCommand.length).trim() : rawNoMention;
+  }
 
   const tokens = content ? content.split(/\s+/) : [];
   const action = tokens[0] || "";
@@ -812,6 +835,7 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
           ownerId: targetOwnerId,
           imei: creds.imei,
           cookie: creds.cookie,
+          userAgent: creds.userAgent || "",
           senderName,
           isAdminAskCommand,
           prefix,
@@ -830,12 +854,12 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
       }
       if (params.length < 2) {
         const guide = [
-          "Hướng dẫn dùng thao tác create bot:",
+          "Cách dùng lệnh tạo bot:",
           `${prefix}mybot create imei cookie`,
-          " => Trong đó: ",
-          " => imei và cookie cách nhau giấu cách",
-          " => imei là 1 chuỗi ký tự dài",
-          ' => cookie là 1 chuỗi có dạng {"url": "https://chat.zalo.me","cookies": [{"domain": ".chat.zalo.me","expirationDate":123456,"hostOnly": false,"httpOnly": true,"name": "zpw_sek","path": "/","sameSite": "lax","secure": true,"session": false,"storeId": "0","value": "abcdxyz"}]}',
+          "Trong đó:",
+          "- imei và cookie cách nhau bằng dấu cách",
+          "- imei là chuỗi ký tự dài",
+          '- cookie có dạng: {"url": "https://chat.zalo.me","cookies": [{"domain": ".chat.zalo.me","expirationDate":123456,"hostOnly": false,"httpOnly": true,"name": "zpw_sek","path": "/","sameSite": "lax","secure": true,"session": false,"storeId": "0","value": "abcdxyz"}]}',
         ].join("\n");
         await sendMessageWarning(api, message, guide, false, TIME_TO_LIVE);
         return;
@@ -1476,6 +1500,217 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
       return;
     }
 
+    case "blocklenh": {
+      if (!adminFlag) {
+        await sendMessageInsufficientAuthority(api, message, "Bạn không có quyền sử dụng lệnh này!");
+        return;
+      }
+      if (params.length < 1) {
+        await sendMessageWarning(
+          api,
+          message,
+          `Cú pháp: ${prefix}${aliasCommand} blocklenh all | ${prefix}${aliasCommand} blocklenh <ID/index,...> <all|off|tên lệnh>`,
+          true,
+          TIME_TO_LIVE
+        );
+        return;
+      }
+
+      const firstArg = params[0].toLowerCase();
+      const cfg = getCommandConfig();
+
+      // Áp dụng nhanh cho toàn bộ bot con: mybot blocklenh all | off
+      if (params.length === 1 && (firstArg === "all" || firstArg === "off")) {
+        const enableBlockAll = firstArg === "all";
+        const allEntries = Object.keys(store.getAll());
+        if (!allEntries.length) {
+          await sendMessageWarning(api, message, "Chưa có bot con nào được đăng ký!", true, TIME_TO_LIVE);
+          return;
+        }
+        const updated = [];
+        for (const ownerKey of allEntries) {
+          const parsed = parseBotIdentifier(ownerKey);
+          if (parsed.error) continue;
+          const botCfg = getManagerCommandConfig(parsed.botId);
+          botCfg.blockAll = enableBlockAll;
+          updated.push(
+            enableBlockAll
+              ? `${parsed.botName}: đã chặn toàn bộ lệnh (chỉ dùng lệnh được cấp)`
+              : `${parsed.botName}: đã mở lại chế độ lệnh mặc định`
+          );
+        }
+        writeCommandConfig(cfg);
+        await sendMessageComplete(api, message, updated.join("\n") || "Không có bot nào được cập nhật!", true, TIME_TO_LIVE);
+        return;
+      }
+
+      if (params.length < 2) {
+        await sendMessageWarning(
+          api,
+          message,
+          `Cú pháp: ${prefix}${aliasCommand} blocklenh <ID/index,...> <all|off|tên lệnh>`,
+          true,
+          TIME_TO_LIVE
+        );
+        return;
+      }
+
+      const { botInfos, errors } = parseMultipleBotIdentifiers(params[0]);
+      const targetCmd = params[1].toLowerCase();
+      const { resolveCommandName } = await import("../commands/index.js");
+      const updated = [];
+
+      for (const info of botInfos) {
+        const botCfg = getManagerCommandConfig(info.botId);
+        if (targetCmd === "all") {
+          botCfg.blockAll = true;
+          updated.push(`${info.botName}: đã chặn toàn bộ lệnh, chỉ dùng các lệnh được cấp phép`);
+        } else if (targetCmd === "off" || targetCmd === "unblockall") {
+          botCfg.blockAll = false;
+          updated.push(`${info.botName}: đã tắt chặn toàn bộ, quay lại dùng lệnh bình thường`);
+        } else {
+          const canonical = resolveCommandName(targetCmd);
+          const idx = botCfg.notAllowedCommand.indexOf(canonical);
+          if (idx === -1) {
+            botCfg.notAllowedCommand.push(canonical);
+            updated.push(`${info.botName}: đã chặn lệnh "${canonical}"`);
+          } else {
+            botCfg.notAllowedCommand.splice(idx, 1);
+            updated.push(`${info.botName}: đã bỏ chặn lệnh "${canonical}"`);
+          }
+        }
+      }
+      writeCommandConfig(cfg);
+      const out = [...updated, ...errors].join("\n") || "Không có bot nào được cập nhật!";
+      await sendMessageComplete(api, message, out, true, TIME_TO_LIVE);
+      return;
+    }
+
+    case "addlenh": {
+      if (!adminFlag) {
+        await sendMessageInsufficientAuthority(api, message, "Bạn không có quyền sử dụng lệnh này!");
+        return;
+      }
+      if (params.length < 2) {
+        await sendMessageWarning(
+          api,
+          message,
+          `Cú pháp: ${prefix}${aliasCommand} addlenh <ID/index,...> <lệnh1,lệnh2,...> hoặc remove <lệnh>`,
+          true,
+          TIME_TO_LIVE
+        );
+        return;
+      }
+      const { botInfos, errors } = parseMultipleBotIdentifiers(params[0]);
+      const isRemove = ["remove", "xoa", "del"].includes(params[1].toLowerCase());
+      const rawCmdList = (isRemove ? params.slice(2) : params.slice(1))
+        .join(",")
+        .split(/[\s,;]+/)
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+
+      if (!rawCmdList.length) {
+        await sendMessageWarning(
+          api,
+          message,
+          `Vui lòng nhập tên lệnh cần ${isRemove ? "gỡ" : "cấp phép"}!`,
+          true,
+          TIME_TO_LIVE
+        );
+        return;
+      }
+
+      const { resolveCommandName } = await import("../commands/index.js");
+      const cfg = getCommandConfig();
+      const updated = [];
+
+      for (const info of botInfos) {
+        const botCfg = getManagerCommandConfig(info.botId);
+        const changed = [];
+        for (const rawCmd of rawCmdList) {
+          const canonical = resolveCommandName(rawCmd);
+          if (isRemove) {
+            const idx = botCfg.allowedCommand.indexOf(canonical);
+            if (idx !== -1) {
+              botCfg.allowedCommand.splice(idx, 1);
+              changed.push(`gỡ "${canonical}"`);
+            }
+          } else {
+            if (!botCfg.allowedCommand.includes(canonical)) {
+              botCfg.allowedCommand.push(canonical);
+            }
+            const blkIdx = botCfg.notAllowedCommand.indexOf(canonical);
+            if (blkIdx !== -1) botCfg.notAllowedCommand.splice(blkIdx, 1);
+            changed.push(`thêm "${canonical}"`);
+          }
+        }
+        if (changed.length) {
+          const modeNote = botCfg.blockAll ? "" : " (đang ở chế độ mở tất cả, dùng blocklenh all để khóa các lệnh khác)";
+          updated.push(`${info.botName}: ${changed.join(", ")}${modeNote}`);
+        } else {
+          updated.push(`${info.botName}: không có thay đổi`);
+        }
+      }
+      writeCommandConfig(cfg);
+      const out = [...updated, ...errors].join("\n") || "Không có bot nào được cập nhật!";
+      await sendMessageComplete(api, message, out, true, TIME_TO_LIVE);
+      return;
+    }
+
+    case "listlenh": {
+      if (!adminFlag) {
+        await sendMessageInsufficientAuthority(api, message, "Bạn không có quyền sử dụng lệnh này!");
+        return;
+      }
+      const { COMMANDS } = await import("../commands/index.js");
+      const allCmdNames = Object.keys(COMMANDS);
+
+      if (params.length > 0) {
+        const parsed = parseBotIdentifier(params[0]);
+        if (parsed.error) {
+          await sendMessageWarning(api, message, parsed.error, true, TIME_TO_LIVE);
+          return;
+        }
+        const botCfg = getManagerCommandConfig(parsed.botId);
+        const lines = [
+          `Danh sách lệnh của bot ${parsed.botName}:`,
+          `Chế độ: ${botCfg.blockAll ? "Chặn toàn bộ, chỉ dùng lệnh được cấp" : "Mở mặc định"}`,
+        ];
+        if (botCfg.blockAll) {
+          const allowed = botCfg.allowedCommand.filter((c) => !botCfg.notAllowedCommand.includes(c));
+          lines.push(`Lệnh được phép (${allowed.length}): ${allowed.length ? allowed.join(", ") : "chưa có lệnh nào"}`);
+        } else {
+          const allowedCount = allCmdNames.filter((c) => !botCfg.notAllowedCommand.includes(c)).length;
+          lines.push(`Số lệnh được phép: ${allowedCount}/${allCmdNames.length}`);
+          lines.push(
+            `Lệnh đang bị chặn (${botCfg.notAllowedCommand.length}): ${
+              botCfg.notAllowedCommand.length ? botCfg.notAllowedCommand.join(", ") : "không có"
+            }`
+          );
+        }
+        await sendMessageComplete(api, message, lines.join("\n"), true, TIME_TO_LIVE);
+        return;
+      }
+
+      const entries = Object.keys(store.getAll());
+      if (!entries.length) {
+        await sendMessageComplete(api, message, "Chưa có bot nào được đăng ký!", true, TIME_TO_LIVE);
+        return;
+      }
+      const lines = entries.map((ownerKey, i) => {
+        const parsed = parseBotIdentifier(ownerKey);
+        const botCfg = getManagerCommandConfig(parsed.botId);
+        if (botCfg.blockAll) {
+          const allowed = botCfg.allowedCommand.filter((c) => !botCfg.notAllowedCommand.includes(c));
+          return `${i + 1}. ${parsed.botName} [Khóa tất cả] -> Cho phép (${allowed.length}): ${allowed.length ? allowed.join(", ") : "chưa có"}`;
+        }
+        const blk = botCfg.notAllowedCommand;
+        return `${i + 1}. ${parsed.botName} [Mở mặc định] -> Chặn (${blk.length}): ${blk.length ? blk.join(", ") : "không"}`;
+      });
+      await sendMessageComplete(api, message, `Danh sách lệnh bot con (${entries.length}):\n${lines.join("\n")}`, false, TIME_TO_LIVE);
+      return;
+    }
+
     case "notifypm": {
       if (!adminFlag) {
         await sendMessageInsufficientAuthority(api, message, "Bạn không có quyền sử dụng lệnh này!");
@@ -1513,13 +1748,13 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
 
     case "help": {
       const text = [
-        "《 HƯỚNG DẪN SỬ DỤNG MYBOT 》",
-        `• ${prefix}${aliasCommand} qrlogin — Đăng ký/cập nhật bot qua mã QR`,
-        `• ${prefix}${aliasCommand} create imei cookie — Đăng ký/cập nhật bot bằng tay (tin riêng)`,
-        `• ${prefix}${aliasCommand} active — Khởi chạy bot của bạn`,
-        `• ${prefix}${aliasCommand} restart — Khởi động lại bot của bạn`,
-        `• ${prefix}${aliasCommand} shutdown — Tắt bot của bạn`,
-        `• ${prefix}${aliasCommand} info — Xem thông tin & thời hạn bot`,
+        "Hướng dẫn sử dụng MyBot",
+        `• ${prefix}${aliasCommand} qrlogin: Đăng ký hoặc cập nhật bot qua mã QR`,
+        `• ${prefix}${aliasCommand} create imei cookie: Đăng ký hoặc cập nhật bot thủ công (dùng trong tin riêng)`,
+        `• ${prefix}${aliasCommand} active: Khởi chạy bot của bạn`,
+        `• ${prefix}${aliasCommand} restart: Khởi động lại bot của bạn`,
+        `• ${prefix}${aliasCommand} shutdown: Tắt bot của bạn`,
+        `• ${prefix}${aliasCommand} info: Xem thông tin và thời hạn bot`,
       ].join("\n");
       await sendMessageComplete(api, message, text, false, TIME_TO_LIVE);
       return;
@@ -1531,22 +1766,25 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
         return;
       }
       const text = [
-        "《 LỆNH QUẢN TRỊ MYBOT 》",
-        `• ${prefix}${aliasCommand} list — Danh sách bot & index`,
-        `• ${prefix}${aliasCommand} prefix [ID/index] — Xem prefix của người thuê`,
-        `• ${prefix}${aliasCommand} approve <ID/index> <thời hạn|-1> — Duyệt & cấp hạn`,
-        `• ${prefix}${aliasCommand} addtime <ID/index> <thời hạn|-1> — Cộng thêm hạn`,
-        `• ${prefix}${aliasCommand} subtime <ID/index> <thời hạn> — Trừ hạn`,
-        `• ${prefix}${aliasCommand} settime <ID/index> <thời hạn|-1> — Đặt lại hạn`,
-        `• ${prefix}${aliasCommand} reject <ID/index> — Từ chối bot`,
-        `• ${prefix}${aliasCommand} remove <ID/index> — Xóa vĩnh viễn bot`,
-        `• ${prefix}${aliasCommand} active <index|all> — Bật bot / bật toàn bộ`,
-        `• ${prefix}${aliasCommand} restart <index> — Khởi động lại bot`,
-        `• ${prefix}${aliasCommand} shutdown <index> — Tắt bot`,
-        `• ${prefix}${aliasCommand} detail <index> — Xem chi tiết bot`,
-        `• ${prefix}${aliasCommand} blockcmd <ID/index,...> <lệnh> — Chặn/bỏ chặn lệnh`,
-        `• ${prefix}${aliasCommand} notifypm <ID/index> [on|off] — Bật/tắt notifypm`,
-        `• ${prefix}${aliasCommand} set <prefix|nameserver> <giá trị> — Đổi cấu hình Bot Chính`,
+        "Lệnh quản trị MyBot",
+        `• ${prefix}${aliasCommand} list: Danh sách bot và index`,
+        `• ${prefix}${aliasCommand} prefix [ID/index]: Xem prefix của người thuê`,
+        `• ${prefix}${aliasCommand} approve <ID/index> <thời hạn|-1>: Duyệt và cấp hạn`,
+        `• ${prefix}${aliasCommand} addtime <ID/index> <thời hạn|-1>: Cộng thêm hạn`,
+        `• ${prefix}${aliasCommand} subtime <ID/index> <thời hạn>: Trừ hạn`,
+        `• ${prefix}${aliasCommand} settime <ID/index> <thời hạn|-1>: Đặt lại hạn`,
+        `• ${prefix}${aliasCommand} reject <ID/index>: Từ chối bot`,
+        `• ${prefix}${aliasCommand} remove <ID/index>: Xóa vĩnh viễn bot`,
+        `• ${prefix}${aliasCommand} active <index|all>: Bật 1 bot hoặc bật toàn bộ`,
+        `• ${prefix}${aliasCommand} restart <index>: Khởi động lại bot`,
+        `• ${prefix}${aliasCommand} shutdown <index>: Tắt bot`,
+        `• ${prefix}${aliasCommand} detail <index>: Xem chi tiết bot`,
+        `• ${prefix}${aliasCommand} blockcmd <ID/index,...> <lệnh>: Chặn hoặc bỏ chặn lệnh`,
+        `• ${prefix}${aliasCommand} blocklenh <ID/index,...|all> <all|off|lệnh>: Khóa toàn bộ hoặc từng lệnh`,
+        `• ${prefix}${aliasCommand} addlenh <ID/index,...> <lệnh>: Cấp phép lệnh được dùng khi khóa`,
+        `• ${prefix}${aliasCommand} listlenh [ID/index]: Xem các lệnh bot được phép dùng`,
+        `• ${prefix}${aliasCommand} notifypm <ID/index> [on|off]: Bật hoặc tắt notifypm`,
+        `• ${prefix}${aliasCommand} set <prefix|nameserver> <giá trị>: Đổi cấu hình Bot Chính`,
       ].join("\n");
       await sendMessageComplete(api, message, text, false, TIME_TO_LIVE);
       return;
@@ -1556,7 +1794,7 @@ async function handleManagerBotInternal(api, message, aliasCommand, isAdminLevel
       await sendMessageComplete(
         api,
         message,
-        `Lệnh không hợp lệ,.. chat "${prefix + aliasCommand}" để xem hướng dẫn!`,
+        `Lệnh chưa đúng. Chat "${prefix + aliasCommand}" để xem hướng dẫn.`,
         true,
         TIME_TO_LIVE
       );

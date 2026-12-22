@@ -1,6 +1,7 @@
 import path from "node:path";
-import { getPr, savePr, sendPr, setWhitelist } from "../services/pr.js";
-import { getWelcomePm, saveWelcomePm } from "../services/group-events.js";
+import {
+  getPr, getPrDmStatus, hasPrPayload, savePr, sendPr, sendPrDm, setWhitelist, stopPrDm, syncPrGroupsIfEmpty,
+} from "../services/pr.js";
 import { extractGroupLinks } from "../services/auto-join.js";
 import { targetOf } from "./index.js";
 import { deleteFile, noJxl } from "../utils/util.js";
@@ -73,9 +74,13 @@ export async function prServiceCommand(ctx) {
 
   switch (action) {
     case "help": return ctx.ok(prHelp(p));
-    case "on": case "off":
+    case "on": case "off": {
       config.active = action === "on";
-      return save(`Đã ${config.active ? "bật" : "tắt"} gửi tin định kỳ.`);
+      if (config.active) await syncPrGroupsIfEmpty(ctx.api, config);
+      const activeCount = config.groups.filter((id) => !config.whitelist.includes(id)).length;
+      const extra = config.active ? ` (${activeCount} nhóm nhận)` : "";
+      return save(`Đã ${config.active ? "bật" : "tắt"} gửi tin định kỳ.${extra}`);
+    }
     case "auto":
       config.autoAdd = a1.toLowerCase() === "on";
       if (config.autoAdd) config.active = true;
@@ -185,52 +190,81 @@ export async function prServiceCommand(ctx) {
   }
 }
 
-/** prservices / pr: private welcome message to people who join a group. */
-export async function welcomePmCommand(ctx) {
+/** pr: send private messages (DM) to every member in groups using the prs content. */
+export async function prDmCommand(ctx) {
   const p = ctx.prefix;
-  const action = (ctx.args[0] || "").toLowerCase();
-  const config = await getWelcomePm(ctx.api);
-  const save = (text) => saveWelcomePm(ctx.api, config).then(() => ctx.ok(text));
-  const groupId = String(ctx.message.threadId);
+  const [a0 = "", a1 = ""] = ctx.args;
+  const action = a0.toLowerCase();
+  const botId = String(ctx.api.getBotId());
 
-  switch (action) {
-    case "help":
-      return ctx.ok(`HƯỚNG DẪN\n${p}pr - Bật/Tắt nhắn riêng cho người mới vào nhóm này\n${p}pr set [nội dung] - Đặt nội dung ({groupName} = tên nhóm)\n${p}pr card [@tag|me|uid] [nội dung] - Gửi danh thiếp sau nội dung\n${p}pr card off - Tắt gửi danh thiếp\n${p}pr show - Xem cài đặt hiện tại\n${p}pr all [on|off] - Bật/Tắt cho tất cả nhóm`);
-    case "set": {
-      const text = textAfter(ctx, ["set"]);
-      if (!text) return ctx.fail(`Dùng: ${p}pr set <nội dung>`);
-      config.message = text;
-      return save("Đã cập nhật nội dung chào thành viên mới.");
-    }
-    case "card": {
-      if ((ctx.args[1] || "").toLowerCase() === "off") {
-        config.card = null;
-        return save("Đã tắt gửi danh thiếp.");
-      }
-      const mentioned = ctx.message.data.mentions?.length;
-      const uid = (ctx.args[1] || "").toLowerCase() === "me" ? ctx.uid : targetOf(ctx, 1)?.uid;
-      if (!uid) return ctx.fail(`Dùng: ${p}pr card <@tag|me|uid> [nội dung]`);
-      config.card = { uid, text: ctx.args.slice(mentioned ? 1 : 2).join(" ") || "Chào mừng bạn đến với nhóm!" };
-      return save("Đã đặt danh thiếp gửi kèm.");
-    }
-    case "show": {
-      const on = Object.values(config.groups).filter(Boolean).length;
-      return ctx.ok(`Nhóm này: ${config.groups[groupId] ? "BẬT" : "tắt"} | Tổng nhóm bật: ${on}\nNội dung:\n${config.message}\nDanh thiếp: ${config.card ? `${config.card.uid} - ${config.card.text}` : "(không)"}`);
-    }
-    case "all": {
-      const ids = Object.keys((await ctx.api.getAllGroups())?.gridVerMap || {});
-      const arg = (ctx.args[1] || "").toLowerCase();
-      const on = arg ? arg === "on" : !ids.every((id) => config.groups[id]);
-      config.groups = Object.fromEntries(ids.map((id) => [id, on]));
-      return save(`Đã ${on ? "bật" : "tắt"} chức năng gửi tin nhắn riêng tư cho ${ids.length} nhóm!`);
-    }
-    case "": case "on": case "off": {
-      if (!ctx.isGroup) return ctx.fail(`Dùng trong nhóm, hoặc ${p}pr all on|off`);
-      const on = action ? action === "on" : !config.groups[groupId];
-      config.groups = { ...config.groups, [groupId]: on };
-      return save(`Đã ${on ? "bật" : "tắt"} chức năng gửi tin nhắn riêng tư đến người mới vào nhóm này!`);
-    }
-    default:
-      return ctx.fail(`Xem hướng dẫn: ${p}pr help`);
+  if (action === "help") {
+    return ctx.ok([
+      "Hướng dẫn lệnh pr (gửi riêng từng người theo nội dung prs)",
+      `${p}pr [giây]: Gửi riêng cho toàn bộ thành viên các nhóm PR (mặc định 1.5s/người)`,
+      `${p}pr here [giây]: Chỉ gửi riêng cho thành viên nhóm hiện tại`,
+      `${p}pr stop: Dừng tiến trình gửi riêng đang chạy`,
+      `${p}pr show: Xem nội dung prs và trạng thái gửi riêng`,
+      `Lưu ý: Nội dung, ảnh, video, danh thiếp và nhóm nhận lấy từ ${p}prs.`,
+    ].join("\n"));
   }
+
+  if (action === "stop" || action === "off") {
+    return stopPrDm(botId)
+      ? ctx.ok("Đã gửi yêu cầu dừng tiến trình PR riêng.")
+      : ctx.fail("Hiện không có tiến trình PR riêng nào đang chạy.");
+  }
+
+  const config = await getPr(ctx.api);
+  const skip = new Set(config.whitelist || []);
+  const resolveTargetGroups = async (onlyHere = false) => {
+    if (onlyHere) {
+      if (!ctx.isGroup) return null;
+      return [String(ctx.message.threadId)];
+    }
+    if (!config.groups.length && typeof ctx.api?.getAllGroups === "function") {
+      const allIds = Object.keys((await ctx.api.getAllGroups().catch(() => null))?.gridVerMap || {});
+      return allIds.filter((id) => !skip.has(id));
+    }
+    return config.groups.filter((id) => !skip.has(id));
+  };
+
+  if (action === "show" || action === "status") {
+    const running = getPrDmStatus(botId);
+    const groups = (await resolveTargetGroups(false)) || [];
+    const lines = [
+      `Nhóm mục tiêu PR riêng: ${groups.length} (loại trừ whitelist: ${config.whitelist.length})`,
+      `Ảnh: ${config.images.length} | Video: ${config.videos.length} | Danh thiếp: ${config.card?.uid ? "có" : "không"}`,
+      `Nội dung (từ prs):\n${config.content || "(trống)"}`,
+    ];
+    if (running) {
+      lines.push(`Đang chạy: đã gửi ${running.sent}/${running.total} (lỗi: ${running.failed})`);
+    }
+    return ctx.ok(lines.join("\n"));
+  }
+
+  const onlyHere = action === "here" || action === "nhom";
+  const isStartKeyword = ["", "start", "run", "all", "here", "nhom"].includes(action) || /^\d+(\.\d+)?$/.test(action);
+  if (!isStartKeyword) return ctx.fail(`Xem hướng dẫn: ${p}pr help`);
+
+  if (!hasPrPayload(config)) {
+    return ctx.fail(`Chưa có nội dung PR. Hãy cài đặt bằng ${p}prs edit noidung <nội dung>`);
+  }
+  if (getPrDmStatus(botId)) {
+    return ctx.fail(`Đang có tiến trình gửi PR riêng đang chạy. Dùng ${p}pr stop để dừng.`);
+  }
+
+  const targetGroups = await resolveTargetGroups(onlyHere);
+  if (targetGroups === null) return ctx.fail(`Dùng ${p}pr here trong một nhóm.`);
+  if (!targetGroups.length) return ctx.fail(`Chưa có nhóm nào để gửi. Kiểm tra bằng ${p}prs group list.`);
+
+  const rawDelay = /^\d+(\.\d+)?$/.test(action) ? Number(action) : /^\d+(\.\d+)?$/.test(a1) ? Number(a1) : 1.5;
+  const delayMs = Math.max(500, Math.round(rawDelay * 1000));
+
+  await ctx.ok(`Bắt đầu gửi PR riêng cho thành viên trong ${targetGroups.length} nhóm (giãn cách ${delayMs / 1000}s/người). Dùng ${p}pr stop để dừng.`);
+  const result = await sendPrDm(ctx.api, config, targetGroups, { delayMs });
+  return ctx.ok(
+    `${result.stopped ? "Đã dừng" : "Hoàn tất"} gửi PR riêng: thành công ${result.sent}/${result.total} người` +
+    (result.failed ? ` (không gửi được: ${result.failed})` : "") +
+    ` từ ${result.groupsCount} nhóm.`
+  );
 }

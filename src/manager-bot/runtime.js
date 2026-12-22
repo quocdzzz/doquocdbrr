@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Zalo, MessageType } from "../api-zalo/index.js";
 import { readConfig, updateConfig } from "../utils/io-json.js";
+import { store } from "./store.js";
 import { sendMessageResultRequest } from "../chat-style/chat-style.js";
 import { getSetting } from "../database/db.js";
 import { listAdmins, listLeaders, listHighAdmins } from "../database/admins.js";
@@ -9,6 +10,7 @@ import { handleGroupEvent } from "../services/group-events.js";
 import { rememberMessage, handleAngryReaction } from "../services/angry-delete.js";
 import { handleGameRoomReaction } from "../services/game-rooms.js";
 import { track, isStopping } from "../services/shutdown.js";
+import { rememberOwnSends, printMessage } from "../services/bots.js";
 
 export const TIME_TO_LIVE = 180_000;
 export const PERMANENT_TIME = -1;
@@ -72,7 +74,13 @@ export function registerApiManager(api, { ownerId, isMainBot, dataConfig = {}, d
     getDataConfig: () => dataConfig,
     getDataManager: () => dataManager,
     getListAdmin: () => {
-      const set = new Set([String(ownerId || id)]);
+      const set = new Set([id, String(ownerId || id)]);
+      const storeLeaders = store.get(String(ownerId || id))?.leaders;
+      for (const list of [dataManager.leaders, storeLeaders]) {
+        if (Array.isArray(list)) {
+          for (const l of list) if (l?.uid) set.add(String(l.uid));
+        }
+      }
       if (dataManager.idBotMainWithBot) set.add(String(dataManager.idBotMainWithBot));
       try {
         const cfg = readConfig();
@@ -158,12 +166,28 @@ export function getManagerCommandConfig(botId) {
   const cfg = getCommandConfig();
   const id = String(botId);
   if (!cfg[id] || typeof cfg[id] !== "object") {
-    cfg[id] = { notAllowedCommand: [], customerCommand: {} };
+    cfg[id] = { notAllowedCommand: [], allowedCommand: [], blockAll: false, customerCommand: {} };
     writeCommandConfig(cfg);
   }
   if (!Array.isArray(cfg[id].notAllowedCommand)) cfg[id].notAllowedCommand = [];
+  if (!Array.isArray(cfg[id].allowedCommand)) cfg[id].allowedCommand = [];
+  if (typeof cfg[id].blockAll !== "boolean") cfg[id].blockAll = false;
   if (!cfg[id].customerCommand || typeof cfg[id].customerCommand !== "object") cfg[id].customerCommand = {};
   return cfg[id];
+}
+
+export function isManagerCommandAllowed(botId, commandName, aliasName = "") {
+  if (!botId) return true;
+  const cmdCfg = getManagerCommandConfig(botId);
+  const name = String(commandName || "").toLowerCase();
+  const alias = String(aliasName || "").toLowerCase();
+  if (cmdCfg.notAllowedCommand.includes(name) || (alias && cmdCfg.notAllowedCommand.includes(alias))) {
+    return false;
+  }
+  if (cmdCfg.blockAll) {
+    return cmdCfg.allowedCommand.includes(name) || (alias && cmdCfg.allowedCommand.includes(alias));
+  }
+  return true;
 }
 
 // --- managerDataCache ---
@@ -262,10 +286,11 @@ export async function createBot(data) {
 
   const zalo = new Zalo(
     { imei: data.imei, cookie: data.cookie, userAgent },
-    { selfListen: false, typeLogin, apiVersion: Zalo.API_VERSION, showLogs: false }
+    { selfListen: true, typeLogin, apiVersion: Zalo.API_VERSION, showLogs: false }
   );
 
   const api = await zalo.login();
+  rememberOwnSends(api);
   const botId = String(api.getBotId());
   const profile = await getUserInfoBasic(api, botId);
   const nameBot = profile.displayName || profile.zaloName || data.nameBot || botId;
@@ -273,10 +298,11 @@ export async function createBot(data) {
   api.accountName = nameBot;
 
   const botConfig = {
-    prefix: data.prefix || mainCfg.prefix || "!",
+    prefix: data.prefix || "none",
     nameServer: nameBot || mainCfg.nameServer || "Bot",
     ownerId: String(data.ownerId),
     isMain: false,
+    ownerIsSelf: true,
   };
   api.botConfig = botConfig;
 
@@ -290,6 +316,7 @@ export async function createBot(data) {
   const { handleMessage } = await import("../commands/index.js");
   api.listener.on("message", (message) => {
     rememberMessage(api, message);
+    printMessage(api, `Bot con ${data.ownerId}`, message).catch(() => {});
     if (isStopping()) return;
     track(async () => {
       await handleMessage(api, message);
@@ -305,7 +332,12 @@ export async function createBot(data) {
   api.listener.on("group_event", (event) => {
     handleGroupEvent(api, event).catch(() => {});
   });
-  api.listener.on("error", () => {});
+  api.listener.on("closed", (code) => {
+    console.warn(`[Bot con ${data.ownerId}] Mất kết nối Zalo (code ${code}).`);
+  });
+  api.listener.on("error", (err) => {
+    console.warn(`[Bot con ${data.ownerId}] Lỗi listener:`, err?.message || err);
+  });
   api.listener.start();
 
   return api;

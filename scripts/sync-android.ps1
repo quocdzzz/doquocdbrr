@@ -110,6 +110,7 @@ $tarArgs = @(
     "--exclude=bot9",
     "--exclude=.git",
     "--exclude=config.json",
+    "--exclude=data",
     "--exclude=bot9.log",
     "--exclude=*.tar.gz",
     "--exclude=*.zip",
@@ -130,7 +131,7 @@ set -e
 
 ARCHIVE="/sdcard/Download/bot9-update.tar.gz"
 BOT_DIR="$HOME/bot9"
-CFG_BACKUP="/tmp/bot9_config_backup.json"
+CFG_BACKUP="${TMPDIR:-/tmp}/bot9_config_backup.json"
 
 if [ ! -r "$ARCHIVE" ]; then
   echo "[!] Khong doc duoc $ARCHIVE"
@@ -152,11 +153,26 @@ fi
 
 echo "[*] Dang giai nen code moi vao $BOT_DIR..."
 tar -xzf "$ARCHIVE" -C "$BOT_DIR"
+rm -f "$BOT_DIR/src/commands/folk-horror.js" "$BOT_DIR/src/services/folk-horror-video.js"
 mkdir -p "$BOT_DIR/assets/temp" "$BOT_DIR/bin"
 chmod +x "$BOT_DIR"/*.sh "$BOT_DIR"/scripts/*.sh 2>/dev/null || true
 
 if [ -f "$CFG_BACKUP" ]; then
   mv -f "$CFG_BACKUP" "$BOT_DIR/config.json"
+  if [ -f "/sdcard/Download/bot9-config.json" ] && command -v node >/dev/null 2>&1; then
+    node -e '
+      const fs = require("fs");
+      const dstPath = process.argv[1], srcPath = process.argv[2];
+      try {
+        const dst = JSON.parse(fs.readFileSync(dstPath, "utf8"));
+        const src = JSON.parse(fs.readFileSync(srcPath, "utf8"));
+        for (const k of ["gemini", "openai", "aquaAiApiUrl", "aquaAiApiKey", "videoTemplateApiUrl", "videoTemplateApiKey", "videoTemplateProfileId"]) {
+          if (src[k] !== undefined) dst[k] = src[k];
+        }
+        fs.writeFileSync(dstPath, JSON.stringify(dst, null, 2) + "\n", "utf8");
+      } catch {}
+    ' "$BOT_DIR/config.json" "/sdcard/Download/bot9-config.json"
+  fi
 elif [ ! -f "$BOT_DIR/config.json" ] && [ -f "/sdcard/Download/bot9-config.json" ]; then
   cp -f "/sdcard/Download/bot9-config.json" "$BOT_DIR/config.json"
 fi

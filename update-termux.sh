@@ -24,10 +24,16 @@ else
   fi
 fi
 
-# Luu lai config.json truoc khi dong bo
-CFG_BACKUP="/tmp/bot9_config_backup.json"
+# Luu lai config.json va thu muc data/ (IMEI, cookie, bot con, khach thue) truoc khi dong bo
+CFG_BACKUP="${TMPDIR:-/tmp}/bot9_config_backup.json"
+DATA_BACKUP="${TMPDIR:-/tmp}/bot9_data_backup"
+mkdir -p "$(dirname "$CFG_BACKUP")"
 if [ -f "$BOT_DIR/config.json" ]; then
   cp -f "$BOT_DIR/config.json" "$CFG_BACKUP"
+fi
+rm -rf "$DATA_BACKUP"
+if [ -d "$BOT_DIR/data" ]; then
+  cp -a "$BOT_DIR/data" "$DATA_BACKUP"
 fi
 
 OLD_PKG_HASH=""
@@ -40,9 +46,14 @@ git fetch origin "$BRANCH"
 git reset --hard "origin/$BRANCH"
 chmod +x "$BOT_DIR"/*.sh "$BOT_DIR"/scripts/*.sh 2>/dev/null || true
 
-# Khoi phuc config.json neu bi ghi de
+# Khoi phuc config.json va thu muc data/ neu bi ghi de
 if [ -f "$CFG_BACKUP" ]; then
   mv -f "$CFG_BACKUP" "$BOT_DIR/config.json"
+fi
+if [ -d "$DATA_BACKUP" ]; then
+  mkdir -p "$BOT_DIR/data"
+  cp -a "$DATA_BACKUP"/. "$BOT_DIR/data"/
+  rm -rf "$DATA_BACKUP"
 fi
 
 # Tao lenh tat 'upbot' trong Termux de lan sau chi can go: upbot
@@ -71,6 +82,8 @@ fi
 echo "[*] Dang khoi dong lai bot9..."
 if [ -x "$HOME/start-bot9.sh" ]; then
   "$HOME/start-bot9.sh"
+elif pgrep -f "run-termux\.sh" >/dev/null 2>&1; then
+  pkill -f "[n]ode.*index\.js" 2>/dev/null || true
 elif [ -x "$BOT_DIR/restart_bot.sh" ]; then
   bash "$BOT_DIR/restart_bot.sh"
 fi
