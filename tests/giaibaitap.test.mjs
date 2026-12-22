@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import JSZip from "jszip";
 import { COMMANDS } from "../src/commands/index.js";
 import { extractDocxSource, extractFileSource, recordRecentFileMessage, getRecentDocx, getRecentFile } from "../src/commands/giaibaitap.js";
-import { solveDocxBuffer, buildSolvedDocxFromText, findParagraphRanges, extractParagraphContent, ommlToText, latexToReadableText } from "../src/services/docx-solver.js";
+import { solveDocxBuffer, buildSolvedDocxFromText, buildFormattedRuns, findParagraphRanges, extractParagraphContent, ommlToText, latexToReadableText } from "../src/services/docx-solver.js";
 import { extractHomeworkFromBuffer } from "../src/services/file-homework-extractor.js";
 import { askGeminiMultimodalJson, askGeminiText, HOMEWORK_GEMINI_MODELS } from "../src/services/gemini.js";
 
@@ -394,6 +394,15 @@ assert.ok(allOutText.includes("Tính Δ = (-5)² - 4·1·6 = 1 > 0"), "Essay ste
   assert.ok(converted.includes("⇒"), `Expected ⇒, got: ${converted}`);
   assert.ok(converted.includes("√("), `Expected √(, got: ${converted}`);
   assert.ok(converted.includes("2,5 m/s²"), `Expected 2,5 m/s², got: ${converted}`);
+
+  // 10. Test native Word subscript/superscript runs (a_M = (F - f_ms1 - f_ms2)/M)
+  const subRuns = buildFormattedRuns("a_M = (F - f_ms1 - f_ms2)/M + t^n");
+  assert.ok(!subRuns.includes("_"), `Should not contain raw underscore, got: ${subRuns}`);
+  assert.ok(!subRuns.includes("^"), `Should not contain raw caret, got: ${subRuns}`);
+  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/><w:t>M</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/><w:t>ms1</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/><w:t>ms2</w:t>'));
+  assert.ok(subRuns.includes('<w:vertAlign w:val="superscript"/><w:t>n</w:t>'));
 }
 
 console.log("ALL GIAIBAITAP TESTS PASSED!");

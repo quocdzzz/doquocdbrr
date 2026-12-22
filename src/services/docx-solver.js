@@ -419,9 +419,67 @@ export function latexToReadableText(input) {
   return s;
 }
 
+/**
+ * Splits a text line into Word <w:r> runs, converting math subscripts (a_M, f_ms1, a_(tương đối))
+ * and superscripts (x^2, 10^(-3)) into native Word <w:vertAlign w:val="subscript|superscript"/>.
+ */
+export function buildFormattedRuns(text, baseRPrInner = "") {
+  const s = String(text || "");
+  if (!s) return "";
+
+  const makeRun = (chunk, vertAlign = "") => {
+    if (!chunk) return "";
+    const alignXml = vertAlign ? `<w:vertAlign w:val="${vertAlign}"/>` : "";
+    const rPr = baseRPrInner || alignXml ? `<w:rPr>${baseRPrInner}${alignXml}</w:rPr>` : "";
+    const spaceAttr = /^\s|\s$/.test(chunk) ? ' xml:space="preserve"' : "";
+    return `<w:r>${rPr}<w:t${spaceAttr}>${encodeXmlEntities(chunk)}</w:t></w:r>`;
+  };
+
+  // Match math sub/superscripts while avoiding URLs
+  const tokenRegex =
+    /(https?:\/\/[^\s]+)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ])\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ])_\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ0-9])_([A-Za-zÀ-ỹ0-9]{1,6})(?![A-Za-z0-9_])|\^\(([^)]+)\)|\^([0-9+-]{1,4}|[A-Za-z])(?![A-Za-z0-9])/g;
+
+  // Wait: avoid matching normal function calls like f(x) or √(x) as subscript! Only match _(...) and ^(...) and _token and ^token.
+  const mathScriptRegex =
+    /(https?:\/\/[^\s]+)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ])_\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ0-9])_([A-Za-zÀ-ỹ0-9]{1,6})(?![A-Za-z0-9_])|\^\(([^)]+)\)|\^([0-9+-]{1,4}|[A-Za-z])(?![A-Za-z0-9])/g;
+
+  void tokenRegex;
+  const runs = [];
+  let lastIdx = 0;
+  let m;
+  while ((m = mathScriptRegex.exec(s)) !== null) {
+    if (m.index > lastIdx) {
+      runs.push(makeRun(s.slice(lastIdx, m.index)));
+    }
+    if (m[1]) {
+      // URL — keep verbatim
+      runs.push(makeRun(m[1]));
+    } else if (m[2] && m[3] !== undefined) {
+      // base_(sub)
+      runs.push(makeRun(m[2]));
+      runs.push(makeRun(m[3], "subscript"));
+    } else if (m[4] && m[5] !== undefined) {
+      // base_sub
+      runs.push(makeRun(m[4]));
+      runs.push(makeRun(m[5], "subscript"));
+    } else if (m[6] !== undefined) {
+      // ^(sup)
+      runs.push(makeRun(m[6], "superscript"));
+    } else if (m[7] !== undefined) {
+      // ^sup
+      runs.push(makeRun(m[7], "superscript"));
+    }
+    lastIdx = m.index + m[0].length;
+  }
+  if (lastIdx < s.length) {
+    runs.push(makeRun(s.slice(lastIdx)));
+  }
+  return runs.join("");
+}
+
 /** Creates a standalone yellow-highlighted <w:p>...</w:p>. */
 export function createHighlightedParagraph(text) {
-  return `<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(latexToReadableText(text))}</w:t></w:r></w:p>`;
+  return `<w:p>${buildFormattedRuns(latexToReadableText(text), '<w:highlight w:val="yellow"/>')}</w:p>`;
 }
 
 /** Creates clean, readable explanation <w:p> block(s) with distinct styling (no yellow highlight). */
@@ -443,7 +501,7 @@ export function createExplanationParagraphs(text) {
       const boldXml = isHeader ? "<w:b/>" : "";
       const spaceAfter = idx === lines.length - 1 ? "100" : "40";
       const spaceBefore = idx === 0 ? "60" : "20";
-      return `<w:p><w:pPr><w:ind w:left="240"/><w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}"/></w:pPr><w:r><w:rPr>${boldXml}<w:color w:val="${color}"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(normalized)}</w:t></w:r></w:p>`;
+      return `<w:p><w:pPr><w:ind w:left="240"/><w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}"/></w:pPr>${buildFormattedRuns(normalized, `${boldXml}<w:color w:val="${color}"/>`)}</w:p>`;
     })
     .join("");
 }
@@ -851,19 +909,19 @@ export async function buildSolvedDocxFromText(answerText, { title = "BÀI GIẢI
 
     if (/^(?:📌|Câu\s+\d+|Bài\s+\d+)/i.test(trimmed)) {
       bodyParagraphs.push(
-        `<w:p><w:pPr><w:spacing w:before="160" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3C66"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:spacing w:before="160" w:after="60"/></w:pPr>${buildFormattedRuns(trimmed, '<w:b/><w:color w:val="0F3C66"/><w:sz w:val="24"/>')}</w:p>`,
       );
     } else if (/^✅/.test(trimmed) || /^Đáp án(?:\s+chi tiết|\s+chốt|\s+ngắn gọn đầy đủ)?:/i.test(trimmed)) {
       bodyParagraphs.push(
-        `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="40" w:after="60"/></w:pPr>${buildFormattedRuns(trimmed, '<w:b/><w:highlight w:val="yellow"/>')}</w:p>`,
       );
     } else if (/^(?:Giải thích:|Hướng dẫn giải:|🔍|📝|💡|✍️)/i.test(trimmed)) {
       bodyParagraphs.push(
-        `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="60" w:after="30"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1F4E79"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="60" w:after="30"/></w:pPr>${buildFormattedRuns(trimmed, '<w:b/><w:color w:val="1F4E79"/>')}</w:p>`,
       );
     } else {
       bodyParagraphs.push(
-        `<w:p><w:pPr><w:ind w:left="300"/><w:spacing w:before="20" w:after="30"/></w:pPr><w:r><w:rPr><w:color w:val="222222"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+        `<w:p><w:pPr><w:ind w:left="300"/><w:spacing w:before="20" w:after="30"/></w:pPr>${buildFormattedRuns(trimmed, '<w:color w:val="222222"/>')}</w:p>`,
       );
     }
   }
