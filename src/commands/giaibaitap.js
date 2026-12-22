@@ -180,15 +180,15 @@ Nhiệm vụ: Đọc kỹ toàn bộ đề bài từ văn bản, hình ảnh, fi
 
 ${HOMEWORK_EXPLANATION_RULES}
 
-Định dạng trình bày rõ ràng, thân thiện để đọc trên tin nhắn Zalo (không dùng markdown phức tạp như ** hay #):
-Với mỗi câu hỏi trong đề, trình bày đầy đủ theo cấu trúc:
+Định dạng trình bày rõ ràng (không dùng markdown ** hay #, không dùng LaTeX thô $...$):
+Với MỖI câu hỏi trong đề, trình bày ĐẦY ĐỦ đúng 4 mục sau:
 📌 Câu ... [Dạng: Trắc nghiệm A/B/C/D | Đúng/Sai | Trả lời ngắn | Tự luận]
-✅ Đáp án chốt: ...
-🔍 Phân tích đề & Kiến thức áp dụng: ...
-📝 Lời giải chi tiết từng bước:
+Đáp án: ...
+Giải thích: ... (nêu kiến thức/công thức áp dụng và lý do chọn/loại)
+Hướng dẫn giải:
 • Bước 1: ...
 • Bước 2: ...
-💡 Giải thích rõ & Lưu ý (vì sao chọn đáp án này, vì sao các phương án khác sai, kiểm tra lại điều kiện/đơn vị): ...`;
+Đáp án ngắn gọn đầy đủ: ... (tóm tắt kết quả/đáp số cuối cùng ngắn gọn nhưng đầy đủ đơn vị, điều kiện)`;
 
 async function solveDocxBufferAndReply(ctx, inputBuffer, fileName, solveBufferFn = solveDocxBuffer) {
   const id = randomIDTemp();
