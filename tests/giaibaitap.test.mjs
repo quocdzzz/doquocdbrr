@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import JSZip from "jszip";
 import { COMMANDS } from "../src/commands/index.js";
 import { extractDocxSource, extractFileSource, recordRecentFileMessage, getRecentDocx, getRecentFile } from "../src/commands/giaibaitap.js";
-import { solveDocxBuffer, buildSolvedDocxFromText, findParagraphRanges, extractParagraphContent, ommlToText } from "../src/services/docx-solver.js";
+import { solveDocxBuffer, buildSolvedDocxFromText, findParagraphRanges, extractParagraphContent, ommlToText, latexToReadableText } from "../src/services/docx-solver.js";
 import { extractHomeworkFromBuffer } from "../src/services/file-homework-extractor.js";
 import { askGeminiMultimodalJson, askGeminiText, HOMEWORK_GEMINI_MODELS } from "../src/services/gemini.js";
 
@@ -378,6 +378,22 @@ assert.ok(allOutText.includes("Tính Δ = (-5)² - 4·1·6 = 1 > 0"), "Essay ste
   assert.ok(builtXml.includes("BÀI GIẢI CHI TIẾT — de_thi.pdf"));
   assert.ok(builtXml.includes('<w:highlight w:val="yellow"/>'));
   assert.ok(builtXml.includes("Đáp án chốt: B"));
+
+  // 9. Test LaTeX -> readable Unicode math conversion (no raw $...$, \frac, \vec, \text)
+  const rawPhysics =
+    "* Phương trình: $\\vec{F} + \\sum \\vec{F}_{\\text{ms}} = m_{\\text{hệ}} \\vec{a}$.\n" +
+    "* Do $v_0 = 0$: $\\Delta s = \\frac{1}{2} a_{\\text{tương đối}} \\cdot t^2 \\implies t = \\sqrt{\\frac{2L}{a_M - a_m}}$.\n" +
+    "$$a_M = \\frac{F}{M} = \\frac{20}{8} = 2,5\\text{ m/s}^2$$";
+  const converted = latexToReadableText(rawPhysics);
+  assert.ok(!converted.includes("$"), `Should strip $, got: ${converted}`);
+  assert.ok(!converted.includes("\\frac"), `Should convert \\frac, got: ${converted}`);
+  assert.ok(!converted.includes("\\vec"), `Should convert \\vec, got: ${converted}`);
+  assert.ok(!converted.includes("\\text"), `Should convert \\text, got: ${converted}`);
+  assert.ok(converted.includes("1/2"), `Expected 1/2, got: ${converted}`);
+  assert.ok(converted.includes("t²"), `Expected t², got: ${converted}`);
+  assert.ok(converted.includes("⇒"), `Expected ⇒, got: ${converted}`);
+  assert.ok(converted.includes("√("), `Expected √(, got: ${converted}`);
+  assert.ok(converted.includes("2,5 m/s²"), `Expected 2,5 m/s², got: ${converted}`);
 }
 
 console.log("ALL GIAIBAITAP TESTS PASSED!");

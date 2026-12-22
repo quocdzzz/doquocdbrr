@@ -317,26 +317,129 @@ export function appendHighlightedTextToParagraph(pXml, text) {
   return pXml;
 }
 
+/** Converts raw LaTeX math/text expressions ($...$, $$...$$, \frac, \sqrt, \vec, \text, etc.) into clean Unicode math text. */
+export function latexToReadableText(input) {
+  let s = String(input || "");
+  if (!s) return "";
+
+  const SUP_MAP = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "+": "⁺", "-": "⁻", "n": "ⁿ" };
+  const SUB_MAP = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
+
+  const convertFragment = (expr) => {
+    let t = String(expr || "");
+
+    // Spacing & delimiter sizing commands
+    t = t.replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*([()[\]|.]|\\\{|\\\})?/g, (_, d) => {
+      if (!d || d === ".") return "";
+      if (d === "\\{") return "{";
+      if (d === "\\}") return "}";
+      return d;
+    });
+    t = t.replace(/\\(?:quad|qquad|,|;|!|:|\s)/g, " ");
+
+    // Text wrappers
+    for (let i = 0; i < 4; i++) {
+      t = t.replace(/\\(?:text|mathrm|mathbf|mathit|mathsf|textbf|textit|operatorname)\s*\{([^{}]*)\}/g, "$1");
+    }
+
+    // Vectors, hats, bars
+    t = t.replace(/\\vec\s*\{([^{}]+)\}/g, (_, v) => `${v.trim()}\u20D7`);
+    t = t.replace(/\\(?:overline|bar)\s*\{([^{}]+)\}/g, "$1");
+    t = t.replace(/\\hat\s*\{([^{}]+)\}/g, "$1");
+
+    // Fractions & roots from innermost out
+    const wrapIfComplex = (part) => {
+      const p = part.trim();
+      if (!p) return "0";
+      return /[+\-*/\s]/.test(p) ? `(${p})` : p;
+    };
+    for (let i = 0; i < 6; i++) {
+      const prev = t;
+      t = t.replace(/\\(?:d|t)?frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, (_, num, den) => `${wrapIfComplex(num)}/${wrapIfComplex(den)}`);
+      t = t.replace(/\\sqrt\s*\[([^\]]+)\]\s*\{([^{}]+)\}/g, (_, deg, body) => `căn[${deg.trim()}](${body.trim()})`);
+      t = t.replace(/\\sqrt\s*\{([^{}]+)\}/g, (_, body) => `√(${body.trim()})`);
+      if (t === prev) break;
+    }
+
+    // Greek letters, operators & symbols
+    const symbols = [
+      [/\\Delta\b/g, "Δ"], [/\\alpha\b/g, "α"], [/\\beta\b/g, "β"], [/\\gamma\b/g, "γ"],
+      [/\\theta\b/g, "θ"], [/\\varphi\b/g, "φ"], [/\\phi\b/g, "φ"], [/\\omega\b/g, "ω"],
+      [/\\Omega\b/g, "Ω"], [/\\pi\b/g, "π"], [/\\mu\b/g, "μ"], [/\\lambda\b/g, "λ"],
+      [/\\rho\b/g, "ρ"], [/\\sigma\b/g, "σ"], [/\\tau\b/g, "τ"], [/\\varepsilon\b/g, "ε"],
+      [/\\epsilon\b/g, "ε"], [/\\eta\b/g, "η"], [/\\nu\b/g, "ν"],
+      [/\\sum\b/g, "∑"], [/\\prod\b/g, "∏"], [/\\int\b/g, "∫"], [/\\infty\b/g, "∞"], [/\\partial\b/g, "∂"],
+      [/\\cdot\b/g, "·"], [/\\times\b/g, "×"], [/\\div\b/g, "÷"], [/\\pm\b/g, "±"], [/\\mp\b/g, "∓"],
+      [/\\leq?\b/g, "≤"], [/\\geq?\b/g, "≥"], [/\\neq?\b/g, "≠"], [/\\approx\b/g, "≈"], [/\\equiv\b/g, "≡"], [/\\sim\b/g, "∼"],
+      [/\\implies\b|\\Rightarrow\b/g, "⇒"], [/\\iff\b|\\Leftrightarrow\b/g, "⇔"],
+      [/\\to\b|\\rightarrow\b/g, "→"], [/\\leftarrow\b/g, "←"],
+      [/\\in\b/g, "∈"], [/\\notin\b/g, "∉"], [/\\subset\b/g, "⊂"], [/\\cup\b/g, "∪"], [/\\cap\b/g, "∩"],
+      [/\\forall\b/g, "∀"], [/\\exists\b/g, "∃"], [/\\emptyset\b/g, "∅"],
+      [/\^\\circ\b|\\circ\b/g, "°"], [/\\angle\b/g, "∠"], [/\\perp\b/g, "⊥"], [/\\parallel\b/g, "∥"], [/\\triangle\b/g, "Δ"],
+      [/\\(sin|cos|tan|cot|log|ln|lim|max|min|lg)\b/g, "$1"],
+      [/\\%/g, "%"],
+    ];
+    for (const [re, rep] of symbols) t = t.replace(re, rep);
+
+    // Superscripts ^{...} or ^x
+    t = t.replace(/\^\{([^{}]+)\}/g, (_, exp) => {
+      const e = exp.trim();
+      if (/^[0-9+-n]+$/.test(e)) return [...e].map((c) => SUP_MAP[c] || c).join("");
+      return `^(${e})`;
+    });
+    t = t.replace(/\^([0-9n])/g, (_, ch) => SUP_MAP[ch] || `^${ch}`);
+
+    // Subscripts _{...} or _x
+    t = t.replace(/_\{([^{}]+)\}/g, (_, sub) => {
+      const sb = sub.trim();
+      if (/^[0-9]+$/.test(sb)) return [...sb].map((c) => SUB_MAP[c] || c).join("");
+      return /\s/.test(sb) ? `_(${sb})` : `_${sb}`;
+    });
+    t = t.replace(/_([0-9])/g, (_, ch) => SUB_MAP[ch] || `_${ch}`);
+
+    // Remove stray grouping braces around simple tokens
+    for (let i = 0; i < 3; i++) {
+      t = t.replace(/\{([^{}]*)\}/g, "$1");
+    }
+
+    return t.replace(/[ \t]{2,}/g, " ").trim();
+  };
+
+  // Convert $$...$$, \[...\], \(...\), and $...$ math blocks
+  s = s.replace(/\$\$([\s\S]*?)\$\$/g, (_, inner) => convertFragment(inner));
+  s = s.replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => convertFragment(inner));
+  s = s.replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => convertFragment(inner));
+  s = s.replace(/\$([^$\n]+?)\$/g, (_, inner) => convertFragment(inner));
+
+  // Catch any un-delimited LaTeX commands if AI forgot $...$
+  if (/\\(?:frac|dfrac|sqrt|vec|text|Delta|implies|cdot|times|leq|geq|neq|sum)\b/.test(s)) {
+    s = convertFragment(s);
+  }
+
+  return s;
+}
+
 /** Creates a standalone yellow-highlighted <w:p>...</w:p>. */
 export function createHighlightedParagraph(text) {
-  return `<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(text)}</w:t></w:r></w:p>`;
+  return `<w:p><w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(latexToReadableText(text))}</w:t></w:r></w:p>`;
 }
 
 /** Creates clean, readable explanation <w:p> block(s) with distinct styling (no yellow highlight). */
 export function createExplanationParagraphs(text) {
   const lines = String(text || "")
     .split(/\r?\n/)
-    .map((l) => l.trimEnd())
-    .filter((l) => l.trim().length > 0);
+    .map((l) => latexToReadableText(l).trimEnd())
+    .filter((l) => l.trim().length > 0 && !/^-{3,}$/.test(l.trim()));
   if (!lines.length) return "";
   return lines
     .map((line, idx) => {
-      const isHeader = idx === 0 || /^(?:💡|📝|✍️|🔍|📌|✅|•\s*(?:Phân tích|Hướng dẫn|Lời giải|Kết luận|Ý\s+[a-dA-D]))/.test(line.trim());
+      const normalized = line.replace(/^\*\s+/, "• ");
+      const isHeader = idx === 0 || /^(?:💡|📝|✍️|🔍|📌|✅|•\s*(?:Phân tích|Hướng dẫn|Lời giải|Kết luận|Ý\s+[a-dA-D]))/.test(normalized.trim());
       const color = idx === 0 ? "1F4E79" : "2B2B2B";
       const boldXml = isHeader ? "<w:b/>" : "";
       const spaceAfter = idx === lines.length - 1 ? "100" : "40";
       const spaceBefore = idx === 0 ? "60" : "20";
-      return `<w:p><w:pPr><w:ind w:left="240"/><w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}"/></w:pPr><w:r><w:rPr>${boldXml}<w:color w:val="${color}"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(line)}</w:t></w:r></w:p>`;
+      return `<w:p><w:pPr><w:ind w:left="240"/><w:spacing w:before="${spaceBefore}" w:after="${spaceAfter}"/></w:pPr><w:r><w:rPr>${boldXml}<w:color w:val="${color}"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(normalized)}</w:t></w:r></w:p>`;
     })
     .join("");
 }
@@ -713,9 +816,12 @@ export async function solveDocxBuffer(inputBuffer, { solveChunkFn = defaultSolve
  */
 export async function buildSolvedDocxFromText(answerText, { title = "BÀI GIẢI CHI TIẾT", sourceName = "" } = {}) {
   const cleanLine = (s) =>
-    String(s || "")
-      .replace(/\*\*([^*]+)\*\*/g, "$1")
-      .replace(/^#{1,6}\s+/, "")
+    latexToReadableText(
+      String(s || "")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/^#{1,6}\s+/, ""),
+    )
+      .replace(/^\s*\*\s+/, "• ")
       .trimEnd();
 
   const headerTitle = sourceName ? `${title} — ${sourceName}` : title;
@@ -726,8 +832,8 @@ export async function buildSolvedDocxFromText(answerText, { title = "BÀI GIẢI
   const lines = String(answerText || "").split(/\r?\n/);
   for (const rawLine of lines) {
     const line = cleanLine(rawLine);
-    if (!line.trim()) continue;
     const trimmed = line.trim();
+    if (!trimmed || /^-{3,}$/.test(trimmed)) continue;
 
     if (/^(?:📌|Câu\s+\d+|Bài\s+\d+)/i.test(trimmed)) {
       bodyParagraphs.push(
