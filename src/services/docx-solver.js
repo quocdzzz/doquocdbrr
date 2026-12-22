@@ -312,8 +312,8 @@ export function highlightSpanInParagraph(pXml, targetStart, targetEnd) {
 
 /** Appends a yellow-highlighted text run at the end of a <w:p>...</w:p>. */
 export function appendHighlightedTextToParagraph(pXml, text) {
-  const run = `<w:r><w:rPr><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(text)}</w:t></w:r>`;
-  if (/<\/w:p>$/.test(pXml)) return pXml.replace(/<\/w:p>$/, `${run}</w:p>`);
+  const runs = buildFormattedRuns(latexToReadableText(text), '<w:highlight w:val="yellow"/>');
+  if (/<\/w:p>$/.test(pXml)) return pXml.replace(/<\/w:p>$/, `${runs}</w:p>`);
   return pXml;
 }
 
@@ -337,15 +337,25 @@ export function latexToReadableText(input) {
     });
     t = t.replace(/\\(?:quad|qquad|,|;|!|:|\s)/g, " ");
 
-    // Text wrappers
+    // Text wrappers & blackboard bold sets
+    t = t.replace(/\\mathbb\s*\{([RNZQC])\}/g, (_, ch) => ({ R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ" }[ch] || ch));
     for (let i = 0; i < 4; i++) {
-      t = t.replace(/\\(?:text|mathrm|mathbf|mathit|mathsf|textbf|textit|operatorname)\s*\{([^{}]*)\}/g, "$1");
+      t = t.replace(/\\(?:text|mathrm|mathbf|mathit|mathsf|mathcal|textbf|textit|operatorname)\s*\{([^{}]*)\}/g, "$1");
     }
 
-    // Vectors, hats, bars
+    // Environments: cases, matrices
+    t = t.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) =>
+      `{ ${body.replace(/\\\\/g, " ; ").replace(/&/g, " ").trim()} }`,
+    );
+    t = t.replace(/\\begin\{(?:p|b|v)?matrix\}([\s\S]*?)\\end\{(?:p|b|v)?matrix\}/g, (_, body) =>
+      `[ ${body.replace(/\\\\/g, " ; ").replace(/&/g, ", ").trim()} ]`,
+    );
+
+    // Vectors, hats, bars, dots, abs
     t = t.replace(/\\vec\s*\{([^{}]+)\}/g, (_, v) => `${v.trim()}\u20D7`);
-    t = t.replace(/\\(?:overline|bar)\s*\{([^{}]+)\}/g, "$1");
-    t = t.replace(/\\hat\s*\{([^{}]+)\}/g, "$1");
+    t = t.replace(/\\widehat\s*\{([^{}]+)\}/g, (_, v) => `∠${v.trim()}`);
+    t = t.replace(/\\(?:overline|bar|tilde|hat|dot|ddot)\s*\{([^{}]+)\}/g, "$1");
+    t = t.replace(/\\binom\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, "C($1, $2)");
 
     // Fractions & roots from innermost out
     const wrapIfComplex = (part) => {
@@ -375,8 +385,14 @@ export function latexToReadableText(input) {
       [/\\to\b|\\rightarrow\b/g, "→"], [/\\leftarrow\b/g, "←"],
       [/\\in\b/g, "∈"], [/\\notin\b/g, "∉"], [/\\subset\b/g, "⊂"], [/\\cup\b/g, "∪"], [/\\cap\b/g, "∩"],
       [/\\forall\b/g, "∀"], [/\\exists\b/g, "∃"], [/\\emptyset\b/g, "∅"],
+      [/\\therefore\b/g, "∴"], [/\\because\b/g, "∵"], [/\\propto\b/g, "∝"],
+      [/\\cong\b/g, "≅"], [/\\simeq\b/g, "≃"], [/\\rightleftharpoons\b/g, "⇌"],
+      [/\\uparrow\b/g, "↑"], [/\\downarrow\b/g, "↓"],
+      [/\\(?:l|c|v|d)?dots\b/g, "..."], [/\\degree\b/g, "°"], [/\\hbar\b/g, "ℏ"],
+      [/\\xrightarrow\s*\{([^{}]*)\}/g, "→($1)"], [/\\xleftarrow\s*\{([^{}]*)\}/g, "←($1)"],
+      [/\\pmod\s*\{([^{}]*)\}/g, "(mod $1)"], [/\\bmod\b/g, "mod"],
       [/\^\\circ\b|\\circ\b/g, "°"], [/\\angle\b/g, "∠"], [/\\perp\b/g, "⊥"], [/\\parallel\b/g, "∥"], [/\\triangle\b/g, "Δ"],
-      [/\\(sin|cos|tan|cot|log|ln|lim|max|min|lg)\b/g, "$1"],
+      [/\\(arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|cot|log|ln|lg|lim|max|min|exp|det|gcd)\b/g, "$1"],
       [/\\%/g, "%"],
     ];
     for (const [re, rep] of symbols) t = t.replace(re, rep);
@@ -412,7 +428,7 @@ export function latexToReadableText(input) {
   s = s.replace(/\$([^$\n]+?)\$/g, (_, inner) => convertFragment(inner));
 
   // Catch any un-delimited LaTeX commands if AI forgot $...$
-  if (/\\(?:frac|dfrac|sqrt|vec|text|Delta|implies|cdot|times|leq|geq|neq|sum)\b/.test(s)) {
+  if (/\\(?:frac|dfrac|tfrac|sqrt|vec|text|mathrm|mathbf|mathbb|begin|binom|Delta|implies|cdot|times|leq|geq|neq|sum|int|lim|sin|cos|tan|log|ln|rightleftharpoons)\b/.test(s)) {
     s = convertFragment(s);
   }
 
@@ -436,14 +452,9 @@ export function buildFormattedRuns(text, baseRPrInner = "") {
   };
 
   // Match math sub/superscripts while avoiding URLs
-  const tokenRegex =
-    /(https?:\/\/[^\s]+)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ])\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ])_\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ0-9])_([A-Za-zÀ-ỹ0-9]{1,6})(?![A-Za-z0-9_])|\^\(([^)]+)\)|\^([0-9+-]{1,4}|[A-Za-z])(?![A-Za-z0-9])/g;
-
-  // Wait: avoid matching normal function calls like f(x) or √(x) as subscript! Only match _(...) and ^(...) and _token and ^token.
   const mathScriptRegex =
-    /(https?:\/\/[^\s]+)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ])_\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ0-9])_([A-Za-zÀ-ỹ0-9]{1,6})(?![A-Za-z0-9_])|\^\(([^)]+)\)|\^([0-9+-]{1,4}|[A-Za-z])(?![A-Za-z0-9])/g;
+    /(https?:\/\/[^\s]+)|_\(([^)]+)\)|([A-Za-zÀ-ỹΔαβγθφωμρσΩπ0-9])_([A-Za-zÀ-ỹ0-9]{1,8})(?![A-Za-z0-9_])|\^\(([^)]+)\)|\^([0-9+-]{1,4}|[A-Za-z])(?![A-Za-z0-9])/g;
 
-  void tokenRegex;
   const runs = [];
   let lastIdx = 0;
   let m;
@@ -452,22 +463,16 @@ export function buildFormattedRuns(text, baseRPrInner = "") {
       runs.push(makeRun(s.slice(lastIdx, m.index)));
     }
     if (m[1]) {
-      // URL — keep verbatim
       runs.push(makeRun(m[1]));
-    } else if (m[2] && m[3] !== undefined) {
-      // base_(sub)
-      runs.push(makeRun(m[2]));
-      runs.push(makeRun(m[3], "subscript"));
-    } else if (m[4] && m[5] !== undefined) {
-      // base_sub
-      runs.push(makeRun(m[4]));
-      runs.push(makeRun(m[5], "subscript"));
+    } else if (m[2] !== undefined) {
+      runs.push(makeRun(m[2], "subscript"));
+    } else if (m[3] && m[4] !== undefined) {
+      runs.push(makeRun(m[3]));
+      runs.push(makeRun(m[4], "subscript"));
+    } else if (m[5] !== undefined) {
+      runs.push(makeRun(m[5], "superscript"));
     } else if (m[6] !== undefined) {
-      // ^(sup)
       runs.push(makeRun(m[6], "superscript"));
-    } else if (m[7] !== undefined) {
-      // ^sup
-      runs.push(makeRun(m[7], "superscript"));
     }
     lastIdx = m.index + m[0].length;
   }

@@ -403,6 +403,18 @@ assert.ok(allOutText.includes("Tính Δ = (-5)² - 4·1·6 = 1 > 0"), "Essay ste
   assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/></w:rPr><w:t>ms1</w:t>'));
   assert.ok(subRuns.includes('<w:vertAlign w:val="subscript"/></w:rPr><w:t>ms2</w:t>'));
   assert.ok(subRuns.includes('<w:vertAlign w:val="superscript"/></w:rPr><w:t>n</w:t>'));
+
+  // 11. Test all LaTeX math functions & environments
+  const fnLatex =
+    "$\\sin^2 x + \\cos^2 x = 1$, $\\log_2(8) = 3$, $\\binom{5}{2} = 10$, $x \\in \\mathbb{R}$, $\\begin{cases} x + y = 3 \\\\ x - y = 1 \\end{cases}$, $\\text{H}_2 + \\text{O}_2 \\xrightarrow{t^\\circ} \\text{H}_2\\text{O}$";
+  const fnConverted = latexToReadableText(fnLatex);
+  assert.ok(!fnConverted.includes("\\"), `No raw backslashes should remain, got: ${fnConverted}`);
+  assert.ok(fnConverted.includes("sin² x + cos² x = 1"));
+  assert.ok(fnConverted.includes("log₂(8) = 3"));
+  assert.ok(fnConverted.includes("C(5, 2) = 10"));
+  assert.ok(fnConverted.includes("x ∈ ℝ"));
+  assert.ok(fnConverted.includes("x + y = 3 ; x - y = 1"));
+  assert.ok(fnConverted.includes("→(t°)"));
 }
 
 console.log("ALL GIAIBAITAP TESTS PASSED!");
