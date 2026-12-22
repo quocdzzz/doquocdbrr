@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import JSZip from "jszip";
 import { COMMANDS } from "../src/commands/index.js";
 import { extractDocxSource, extractFileSource, recordRecentFileMessage, getRecentDocx, getRecentFile } from "../src/commands/giaibaitap.js";
-import { solveDocxBuffer, findParagraphRanges, extractParagraphContent, ommlToText } from "../src/services/docx-solver.js";
+import { solveDocxBuffer, buildSolvedDocxFromText, findParagraphRanges, extractParagraphContent, ommlToText } from "../src/services/docx-solver.js";
 import { extractHomeworkFromBuffer } from "../src/services/file-homework-extractor.js";
 import { askGeminiMultimodalJson, askGeminiText, HOMEWORK_GEMINI_MODELS } from "../src/services/gemini.js";
 
@@ -367,6 +367,17 @@ assert.ok(allOutText.includes("Tính Δ = (-5)² - 4·1·6 = 1 > 0"), "Essay ste
   // Homework model priority checks
   assert.equal(HOMEWORK_GEMINI_MODELS[0], "gemini-2.5-pro");
   assert.equal(HOMEWORK_GEMINI_MODELS[1], "gemini-2.5-flash");
+
+  // 8. Test buildSolvedDocxFromText produces valid .docx with yellow-highlighted answers
+  const builtDocx = await buildSolvedDocxFromText(
+    "📌 Câu 1 [Dạng: Trắc nghiệm]\n✅ Đáp án chốt: B\n🔍 Phân tích: 1+1=2\n📝 Lời giải:\n• Bước 1: Tính tổng.\n💡 Lưu ý: Chọn B.",
+    { sourceName: "de_thi.pdf" },
+  );
+  const builtZip = await JSZip.loadAsync(builtDocx);
+  const builtXml = await builtZip.file("word/document.xml").async("string");
+  assert.ok(builtXml.includes("BÀI GIẢI CHI TIẾT — de_thi.pdf"));
+  assert.ok(builtXml.includes('<w:highlight w:val="yellow"/>'));
+  assert.ok(builtXml.includes("Đáp án chốt: B"));
 }
 
 console.log("ALL GIAIBAITAP TESTS PASSED!");

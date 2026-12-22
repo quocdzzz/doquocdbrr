@@ -10,8 +10,7 @@ import {
   safeDownload,
   uploadToZaloCloud,
 } from "../services/net-safe.js";
-import { sendReplyInChunks } from "../chat-style/chat-style.js";
-import { solveDocxBuffer, HOMEWORK_EXPLANATION_RULES } from "../services/docx-solver.js";
+import { solveDocxBuffer, buildSolvedDocxFromText, HOMEWORK_EXPLANATION_RULES } from "../services/docx-solver.js";
 import { extractHomeworkFromBuffer } from "../services/file-homework-extractor.js";
 import { askGeminiText, geminiKey, HOMEWORK_GEMINI_MODELS } from "../services/gemini.js";
 import { openaiKey } from "../services/openai.js";
@@ -220,6 +219,25 @@ async function solveDocxBufferAndReply(ctx, inputBuffer, fileName, solveBufferFn
   }
 }
 
+async function sendSolvedTextAsDocx(ctx, answerText, { originalName = "baitap", label = "" } = {}) {
+  const id = randomIDTemp();
+  const outFileName = buildOutputFileName(originalName);
+  const outPath = path.join(tempDir, `gbt_out_${id}_${outFileName}`);
+  try {
+    const buffer = await buildSolvedDocxFromText(answerText, {
+      title: "BÀI GIẢI CHI TIẾT",
+      sourceName: originalName !== "baitap" ? originalName : label,
+    });
+    await fs.writeFile(outPath, buffer);
+    const fileUrl = await uploadToZaloCloud(ctx, outPath);
+    await ctx.api.sendFile(ctx.message, fileUrl, 0, outFileName, buffer.length, "docx");
+    const desc = label ? `${label}${originalName && originalName !== "baitap" ? ` - ${originalName}` : ""}` : originalName;
+    return ctx.ok(`✅ Đã giải xong bài tập (${desc})!\n📎 File đã giải: ${outFileName}`);
+  } finally {
+    await deleteFile(outPath);
+  }
+}
+
 async function processAnyFileHomework(ctx, source, { textPrompt = "", solveBufferFn = solveDocxBuffer } = {}) {
   if (!geminiKey() && !openaiKey()) {
     return ctx.fail("Chưa cài gemini.apiKey hoặc openai.apiKey trong config.json nên chưa thể giải bài tập.");
@@ -267,8 +285,10 @@ async function processAnyFileHomework(ctx, source, { textPrompt = "", solveBuffe
       temperature: 0.1,
     });
 
-    const header = `📚 BÀI GIẢI CHI TIẾT (${extracted.label}${source.fileName ? ` - ${source.fileName}` : ""}):\n\n`;
-    return sendReplyInChunks(ctx.api, ctx.message, `${header}${answer}`, { maxLen: 1800 });
+    return await sendSolvedTextAsDocx(ctx, answer, {
+      originalName: source.fileName || "baitap",
+      label: extracted.label,
+    });
   } catch (error) {
     return ctx.fail(`Không thể giải file "${source.fileName || ""}": ${error.message || "Lỗi không xác định"}`);
   } finally {
@@ -280,7 +300,7 @@ async function processTextOnlyHomework(ctx, textPrompt) {
   if (!geminiKey() && !openaiKey()) {
     return ctx.fail("Chưa cài gemini.apiKey hoặc openai.apiKey trong config.json nên chưa thể giải bài tập.");
   }
-  await ctx.ok("⏳ Đang phân tích đề bài và giải chi tiết từng bước, chờ một chút nhé...").catch(() => {});
+  await ctx.ok("⏳ Đang phân tích đề bài và xuất file bài giải chi tiết, chờ một chút nhé...").catch(() => {});
 
   try {
     const answer = await askGeminiText(
@@ -294,7 +314,10 @@ async function processTextOnlyHomework(ctx, textPrompt) {
       },
     );
 
-    return sendReplyInChunks(ctx.api, ctx.message, `📚 BÀI GIẢI CHI TIẾT:\n\n${answer}`, { maxLen: 1800 });
+    return await sendSolvedTextAsDocx(ctx, answer, {
+      originalName: "baitap.docx",
+      label: "Đề văn bản",
+    });
   } catch (error) {
     return ctx.fail(`Không thể giải bài tập: ${error.message || "Lỗi không xác định"}`);
   }

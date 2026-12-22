@@ -707,6 +707,74 @@ export async function solveDocxBuffer(inputBuffer, { solveChunkFn = defaultSolve
   };
 }
 
+/**
+ * Builds a clean, formatted .docx Buffer from solved homework text
+ * (used when the input was PDF, image, Excel, PowerPoint, text, audio, etc.).
+ */
+export async function buildSolvedDocxFromText(answerText, { title = "BÀI GIẢI CHI TIẾT", sourceName = "" } = {}) {
+  const cleanLine = (s) =>
+    String(s || "")
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/^#{1,6}\s+/, "")
+      .trimEnd();
+
+  const headerTitle = sourceName ? `${title} — ${sourceName}` : title;
+  const bodyParagraphs = [
+    `<w:p><w:pPr><w:spacing w:before="60" w:after="160"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1F4E79"/><w:sz w:val="28"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(headerTitle)}</w:t></w:r></w:p>`,
+  ];
+
+  const lines = String(answerText || "").split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = cleanLine(rawLine);
+    if (!line.trim()) continue;
+    const trimmed = line.trim();
+
+    if (/^(?:📌|Câu\s+\d+|Bài\s+\d+)/i.test(trimmed)) {
+      bodyParagraphs.push(
+        `<w:p><w:pPr><w:spacing w:before="160" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3C66"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+      );
+    } else if (/^✅/.test(trimmed) || /^Đáp án(?:\s+chốt)?:/i.test(trimmed)) {
+      bodyParagraphs.push(
+        `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+      );
+    } else if (/^(?:🔍|📝|💡|✍️)/.test(trimmed)) {
+      bodyParagraphs.push(
+        `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="60" w:after="30"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="1F4E79"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+      );
+    } else {
+      bodyParagraphs.push(
+        `<w:p><w:pPr><w:ind w:left="300"/><w:spacing w:before="20" w:after="30"/></w:pPr><w:r><w:rPr><w:color w:val="222222"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
+      );
+    }
+  }
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${bodyParagraphs.join("\n    ")}
+    <w:sectPr/>
+  </w:body>
+</w:document>`;
+
+  const zip = new JSZip();
+  zip.file("[Content_Types].xml", contentTypesXml);
+  zip.file("_rels/.rels", rootRelsXml);
+  zip.file("word/document.xml", documentXml);
+  return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
 async function defaultSolveChunk(chunk) {
   const parts = [];
   const textLines = [];
