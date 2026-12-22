@@ -328,6 +328,14 @@ export function latexToReadableText(input) {
   const convertFragment = (expr) => {
     let t = String(expr || "");
 
+    // Environments: cases, matrices (before spacing cleanup so \\ linebreaks stay intact)
+    t = t.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) =>
+      `{ ${body.replace(/\\\\/g, " ; ").replace(/&/g, " ").trim()} }`,
+    );
+    t = t.replace(/\\begin\{(?:p|b|v)?matrix\}([\s\S]*?)\\end\{(?:p|b|v)?matrix\}/g, (_, body) =>
+      `[ ${body.replace(/\\\\/g, " ; ").replace(/&/g, ", ").trim()} ]`,
+    );
+
     // Spacing & delimiter sizing commands
     t = t.replace(/\\(?:left|right|big|Big|bigg|Bigg)\s*([()[\]|.]|\\\{|\\\})?/g, (_, d) => {
       if (!d || d === ".") return "";
@@ -342,14 +350,6 @@ export function latexToReadableText(input) {
     for (let i = 0; i < 4; i++) {
       t = t.replace(/\\(?:text|mathrm|mathbf|mathit|mathsf|mathcal|textbf|textit|operatorname)\s*\{([^{}]*)\}/g, "$1");
     }
-
-    // Environments: cases, matrices
-    t = t.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) =>
-      `{ ${body.replace(/\\\\/g, " ; ").replace(/&/g, " ").trim()} }`,
-    );
-    t = t.replace(/\\begin\{(?:p|b|v)?matrix\}([\s\S]*?)\\end\{(?:p|b|v)?matrix\}/g, (_, body) =>
-      `[ ${body.replace(/\\\\/g, " ; ").replace(/&/g, ", ").trim()} ]`,
-    );
 
     // Vectors, hats, bars, dots, abs
     t = t.replace(/\\vec\s*\{([^{}]+)\}/g, (_, v) => `${v.trim()}\u20D7`);
