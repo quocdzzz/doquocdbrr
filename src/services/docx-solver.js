@@ -436,7 +436,7 @@ export function createExplanationParagraphs(text) {
       const normalized = line.replace(/^\*\s+/, "• ");
       const isHeader =
         idx === 0 ||
-        /^(?:Đáp án(?:\s+ngắn gọn đầy đủ)?:|Giải thích:|Hướng dẫn giải:|💡|📝|✍️|🔍|📌|✅|•\s*(?:Phân tích|Hướng dẫn|Lời giải|Kết luận|Ý\s+[a-dA-D]))/i.test(
+        /^(?:Đáp án(?:\s+chi tiết|\s+ngắn gọn đầy đủ)?:|Giải thích:|Hướng dẫn giải:|💡|📝|✍️|🔍|📌|✅|•\s*(?:Phân tích|Hướng dẫn|Lời giải|Kết luận|Ý\s+[a-dA-D]))/i.test(
           normalized.trim(),
         );
       const color = idx === 0 ? "1F4E79" : "2B2B2B";
@@ -547,7 +547,7 @@ Trả về JSON đúng cấu trúc:
       "highlightParagraphs": [3],
       "highlightOption": "B",
       "explainAfterParagraph": 5,
-      "explanation": "Đáp án: B\nGiải thích: Chọn B vì ...\nHướng dẫn giải:\n• Bước 1: ...\n• Bước 2: ...\nĐáp án ngắn gọn đầy đủ: B (kết quả tóm tắt)"
+      "explanation": "Đáp án chi tiết: B\nGiải thích: Chọn B vì ...\nHướng dẫn giải:\n• Bước 1: ...\n• Bước 2: ...\nĐáp án ngắn gọn đầy đủ: B (kết quả tóm tắt)"
     },
     {
       "type": "tf_group",
@@ -557,28 +557,28 @@ Trả về JSON đúng cấu trúc:
         { "paragraphIndex": 8, "result": "Đúng", "highlightText": "Đúng", "reason": "Đúng vì ..." },
         { "paragraphIndex": 9, "result": "Sai", "highlightText": "", "reason": "Sai vì ..." }
       ],
-      "explanation": "Đáp án: a) Đúng | b) Sai\nGiải thích: Ý a đúng do ..., ý b sai do ...\nHướng dẫn giải:\n• Ý a: ...\n• Ý b: ...\nĐáp án ngắn gọn đầy đủ: a-Đ, b-S"
+      "explanation": "Đáp án chi tiết: a) Đúng | b) Sai\nGiải thích: Ý a đúng do ..., ý b sai do ...\nHướng dẫn giải:\n• Ý a: ...\n• Ý b: ...\nĐáp án ngắn gọn đầy đủ: a-Đ, b-S"
     },
     {
       "type": "short_answer",
       "questionRef": "Câu 3",
       "insertAfterParagraph": 12,
       "answerText": "Đáp án: 12,5",
-      "explanation": "Đáp án: 12,5\nGiải thích: Áp dụng công thức ...\nHướng dẫn giải:\n• Bước 1: ...\n• Bước 2: ...\nĐáp án ngắn gọn đầy đủ: 12,5"
+      "explanation": "Đáp án chi tiết: 12,5\nGiải thích: Áp dụng công thức ...\nHướng dẫn giải:\n• Bước 1: ...\n• Bước 2: ...\nĐáp án ngắn gọn đầy đủ: 12,5"
     },
     {
       "type": "essay",
       "questionRef": "Câu 4 (Tự luận)",
       "insertAfterParagraph": 15,
       "answerText": "✍️ Lời giải Tự luận (Câu 4) — Kết luận: x = 2",
-      "explanation": "Đáp án: x = 2\nGiải thích: Phân tích đề & kiến thức áp dụng...\nHướng dẫn giải:\n• Bước 1: ...\n• Bước 2: ...\nĐáp án ngắn gọn đầy đủ: Vậy x = 2"
+      "explanation": "Đáp án chi tiết: x = 2\nGiải thích: Phân tích đề & kiến thức áp dụng...\nHướng dẫn giải:\n• Bước 1: ...\n• Bước 2: ...\nĐáp án ngắn gọn đầy đủ: Vậy x = 2"
     },
     {
       "type": "insert_answer",
       "questionRef": "Câu 5 / Ảnh",
       "insertAfterParagraph": 18,
       "answerText": "Đáp án: C",
-      "explanation": "Đáp án: C\nGiải thích: ...\nHướng dẫn giải: ...\nĐáp án ngắn gọn đầy đủ: C"
+      "explanation": "Đáp án chi tiết: C\nGiải thích: ...\nHướng dẫn giải: ...\nĐáp án ngắn gọn đầy đủ: C"
     }
   ]
 }
@@ -853,7 +853,7 @@ export async function buildSolvedDocxFromText(answerText, { title = "BÀI GIẢI
       bodyParagraphs.push(
         `<w:p><w:pPr><w:spacing w:before="160" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="0F3C66"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
       );
-    } else if (/^✅/.test(trimmed) || /^Đáp án(?:\s+chốt|\s+ngắn gọn đầy đủ)?:/i.test(trimmed)) {
+    } else if (/^✅/.test(trimmed) || /^Đáp án(?:\s+chi tiết|\s+chốt|\s+ngắn gọn đầy đủ)?:/i.test(trimmed)) {
       bodyParagraphs.push(
         `<w:p><w:pPr><w:ind w:left="180"/><w:spacing w:before="40" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:highlight w:val="yellow"/></w:rPr><w:t xml:space="preserve">${encodeXmlEntities(trimmed)}</w:t></w:r></w:p>`,
       );
